@@ -226,6 +226,7 @@ class FlipbookApp {
     this.el.loading.hidden = false;
     this.el.error.hidden = true;
     try {
+      const params = new URLSearchParams(window.location.search);
       if (this.embedded?.manifest) {
         this.config = {
           slug: this.embedded.slug || this.embedded.manifest.slug,
@@ -237,6 +238,28 @@ class FlipbookApp {
         this.manifest = this.embedded.manifest;
         if (Array.isArray(this.embedded.search)) {
           this.searchIndex = new BookSearchIndex(this.embedded.search);
+          this.searchLoaded = true;
+        }
+      } else if (params.get("preview") === "local") {
+        // Optional Phase C hook: load a zero-upload book straight from IndexedDB
+        const { loadLocalPreview } = await import("./modules/local-preview.js");
+        const local = await loadLocalPreview();
+        if (!local?.manifest) {
+          throw new Error("No local preview found. Convert a PDF or images in /make/ first.");
+        }
+        const pages = {};
+        const thumbs = {};
+        for (const [k, blob] of Object.entries(local.pagesBlobs || {})) {
+          pages[k] = URL.createObjectURL(blob);
+        }
+        for (const [k, blob] of Object.entries(local.thumbsBlobs || {})) {
+          thumbs[k] = URL.createObjectURL(blob);
+        }
+        this.embedded = { slug: local.slug, manifest: local.manifest, search: local.search, pages, thumbs };
+        this.config = { slug: local.slug, booksBaseUrl: "", bookUrl: "", lazyWindow: 3, isEmbed: false };
+        this.manifest = local.manifest;
+        if (Array.isArray(local.search)) {
+          this.searchIndex = new BookSearchIndex(local.search);
           this.searchLoaded = true;
         }
       } else {

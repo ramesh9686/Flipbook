@@ -81,7 +81,7 @@
     },
     "backend": {
       "type": "string",
-      "enum": ["pymupdf", "pypdfium2"]
+      "enum": ["pymupdf", "pypdfium2", "pdfjs", "images"]
     },
     "source_filename": {
       "type": "string"

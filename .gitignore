@@ -29,3 +29,5 @@ exports/
 viewer/node_modules/
 !viewer/dist/
 !viewer/dist/styles.css
+!make/dist/
+!make/dist/styles.css

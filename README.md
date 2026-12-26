@@ -144,7 +144,7 @@ Every advanced feature is opt-in under `manifest.features` and lazy-loaded only 
 | Read-aloud + highlighting | `read_aloud: true` | Web Speech API (`viewer/src/js/modules/read-aloud.js`, key `A`) | **Phase B ✅** |
 | Dyslexia-friendly text view | `text_view: true` | Plain resizable reader view (`viewer/src/js/modules/text-view.js`, key `R`) | **Phase B ✅** |
 | OCR for scanned PDFs | `ocr: true` | `flipbook build --ocr [--ocr-lang eng]` (Tesseract) | **Phase B ✅** |
-| Zero-upload browser maker | — | `/make/` (PDF.js + fflate) | Phase C (planned) |
+| Zero-upload browser maker | — | `/make/` (PDF.js Web Worker + `fflate` ZIP + IndexedDB preview) | **Phase C ✅** |
 | 3D library | — | `/library/` (three.js + 2D fallback) | Phase D (planned) |
 | Live data page overlays | `overlays: [...]` | `flipbook add-overlay` + Chart/Table/Globe | Phase E (planned) |
 | Edition diff / Notes | `edition_diff`, `reader_notes` | `flipbook diff` / localStorage | Phase F (optional) |
@@ -179,6 +179,14 @@ flipbook qr demo-book --pages 1-6 --format both
 | `page-flip` (npm) | `2.0.7` | MIT | Realistic page flip engine |
 | `tailwindcss` (npm) | `4.1.11` | MIT | Compiled static CSS |
 | `qrcode-generator` (npm) | `2.0.4` | MIT | Phase A2 lazy client-side SVG/PNG QR codes |
+| `pdfjs-dist` (npm) | `6.5.438` | Apache-2.0 | Phase C client-side PDF rendering, text/TOC/links |
+| `fflate` (npm) | `0.8.4` | MIT | Phase C zero-upload ZIP packaging |
+
+## Zero-Upload Browser Maker (`/make/`)
+
+Drop a PDF or image set at `http://localhost:8765/make/` to convert it 100% locally in your browser (PDF.js Web Worker + WebP canvas + `fflate` ZIP). Nothing is uploaded, and you can open the finished book straight from memory (`../viewer/?preview=local`) or download `<slug>.zip` matching the exact `books/<slug>/` folder layout.
+
+*(Note: Office formats like DOCX/PPTX/XLSX require LibreOffice headless locally and show a clear notice pointing to the Python CLI.)*
 
 ## PDF Backend Licence Notes
 

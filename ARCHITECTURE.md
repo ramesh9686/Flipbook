@@ -118,6 +118,10 @@ flipbook/
 - **B2 Accessible Text View** (`viewer/src/js/modules/text-view.js`, flag `text_view: true`): screen-reader semantic plain reading view with resizable font, line spacing, high-contrast/sepia themes, dyslexia-friendly spacing toggle, and `OCR extracted` badge.
 - **B3 Optional OCR** (`flipbook/ocr.py`, CLI `--ocr [--ocr-lang eng]`, flag `ocr: true`): runs Tesseract (`pytesseract`, Apache-2.0) on pages with fewer than 10 non-whitespace characters and records `"source": "ocr"` in `search.json`.
 
+## Optional Feature Modules (Phase C Implemented)
+
+- **Zero-Upload Browser Maker (`make/`)**: static page using locally bundled **PDF.js** (`pdfjs-dist`, Apache-2.0, Web Worker) and **fflate** (MIT). Renders one page at a time (releasing canvas & `page.cleanup()` between pages), encodes WebP pages + 200 px thumbs, extracts text/outline/links, outputs a standard `schema_version: "1.1"` ZIP (`backend: "pdfjs"`), and hands off to `/viewer/?preview=local` via `IndexedDB` with zero network requests. Office formats display an explicit pointer to the local Python CLI.
+
 ## Future Phases (Boundaries)
 
 - **Phase 2 (`viewer/`)**: Static StPageFlip + Tailwind viewer reading `manifest.json`.
