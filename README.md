@@ -5,7 +5,7 @@ A free, self-hosted FlipHTML5-style flipbook system designed to store **1,000+ s
 ## Status
 
 - **Phase 1: Converter MVP** — Complete (`flipbook build`, `flipbook validate`, `flipbook backends`)
-- **Phase 2: Static Viewer** — Planned (`viewer/`, vanilla JS + StPageFlip + Tailwind)
+- **Phase 2: Static Viewer** — Complete (`viewer/`, vanilla JS + StPageFlip + Tailwind CSS)
 - **Phase 3: Office/Image inputs + Django Dashboard** — Planned
 - **Phase 4: Publishing** — Planned (R2 upload script + `books/index.json` + Cloudflare Pages/domain notes)
 - **Phase 5: PPTX Media** — Planned
@@ -80,6 +80,45 @@ books/<slug>/
 ```
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) and [schemas/manifest.schema.json](schemas/manifest.schema.json) for full contract details.
+
+## Viewer (Phase 2)
+
+The static viewer lives in `viewer/` and loads any book from `books/<slug>/manifest.json` using StPageFlip (`page-flip` MIT), vanilla JS ES modules, and pre-compiled Tailwind CSS (zero runtime CDN dependencies, works offline).
+
+### Run locally
+
+```powershell
+python -m http.server 8765 --directory .
+```
+
+Then open:
+
+```text
+http://localhost:8765/viewer/?book=sample-book
+```
+
+You can override the books root (for R2 testing) via `?base=https://static.example.com/books&book=my-book` or edit `viewer/config.js`.
+
+### Rebuild viewer CSS / vendor bundle (after editing `viewer/src/styles.css`)
+
+```powershell
+cd viewer
+npm install
+npm run build
+```
+
+### Features included
+
+- Realistic StPageFlip page turns with **Softcover / Hardcover** toggle, **Smooth / Fast / Instant** flip speed, and synthesized Web Audio flip sound (off by default on mobile)
+- Click, swipe, corner peel, optional **mouse-wheel page flip** mode, **LTR / RTL** reading direction, and **Auto / Spread / Single** layout override
+- **Customize drawer** with 6 background scene presets (*Obsidian, Warm Linen, Charcoal, Midnight, Sage, Pure Paper*), 6 accent color swatches, publication info card, and persistent `localStorage` preferences
+- **Bookmarks & notes** (per-book in `localStorage`) inside the tabbed **Contents | Bookmarks** drawer + ribbon toggle (`B`)
+- **All Pages Grid overview** (`G`), collapsible thumbnail strip (`T`), instant offline search with highlighted snippets (`/` or `Ctrl+K`), and **Select / Copy Page Text** modal (`S`)
+- Clickable PDF links overlay (`uri` & `goto`) with optional **Highlight clickable links** toggle, plus mixed page-size support
+- **Distraction-free Zen mode** (`H`), **Minimal iframe Embed mode** (`?embed=1`), autoplay with speed selector (`2s/4s/6s/10s`) and loop toggle
+- Share modal with direct `#page=N` deep link, WhatsApp/X/LinkedIn/Email chips, customizable `<iframe>` embed generator, native share, download original PDF, print stylesheet
+- Windowed lazy loading (`current ± 3` pages) with blur-up thumbnail placeholders
+- Smooth zoom & pan (wheel, pinch, double-tap/double-click, drag), fullscreen (`F`), keyboard shortcuts cheat sheet (`?`), ARIA live announcements, `prefers-reduced-motion`
 
 ## Hosting Guide & Free-Tier Limits
 
