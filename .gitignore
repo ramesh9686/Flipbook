@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Staging / temp build artifacts
+.staging/
+*.tmp
+
+# Local / OS
+.DS_Store
+Thumbs.db
+.env
+*.sqlite3
+
+# Generated books live in R2; keep only the sample book in git
+books/*
+!books/sample-book/
+tmp/

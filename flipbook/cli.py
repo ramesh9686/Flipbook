@@ -1,0 +1,248 @@
+"""Command-line interface for the flipbook converter."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+from flipbook.backends import list_backends
+from flipbook.exceptions import FlipbookError
+from flipbook.models import Branding, BuildConfig
+from flipbook.pipeline import build_book
+
+
+def _default_schema_path() -> Path:
+    return Path(__file__).resolve().parent.parent / "schemas" / "manifest.schema.json"
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="flipbook",
+        description="Build static, self-hosted FlipHTML5-style flipbooks from PDFs.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # `flipbook build`
+    build_cmd = subparsers.add_parser("build", help="Convert a PDF into a static flipbook folder.")
+    build_cmd.add_argument("input", type=Path, help="Path to the input PDF file.")
+    build_cmd.add_argument("--slug", type=str, default=None, help="Output folder slug.")
+    build_cmd.add_argument("--title", type=str, default=None, help="Display title for the book.")
+    build_cmd.add_argument(
+        "--output",
+        type=Path,
+        default=Path("books"),
+        help="Output root directory (default: books).",
+    )
+    build_cmd.add_argument(
+        "--backend",
+        type=str,
+        default="pymupdf",
+        choices=sorted(list_backends()),
+        help="PDF rendering backend (default: pymupdf).",
+    )
+    build_cmd.add_argument(
+        "--scale",
+        type=float,
+        default=1.5,
+        help="Render scale relative to 72 DPI (default: 1.5).",
+    )
+    build_cmd.add_argument(
+        "--quality",
+        type=int,
+        default=80,
+        help="Target WebP quality 1-100 (default: 80).",
+    )
+    build_cmd.add_argument(
+        "--thumb-width",
+        type=int,
+        default=200,
+        help="Thumbnail width in pixels (default: 200).",
+    )
+    build_cmd.add_argument(
+        "--target-kb",
+        type=int,
+        default=200,
+        help="Soft max WebP size in KB per page; 0 disables step-down (default: 200).",
+    )
+    build_cmd.add_argument(
+        "--min-quality",
+        type=int,
+        default=45,
+        help="Minimum WebP quality floor during target-kb tuning (default: 45).",
+    )
+    build_cmd.add_argument(
+        "--no-original",
+        action="store_true",
+        help="Do not copy original.pdf into the output folder.",
+    )
+    build_cmd.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume an interrupted staging build (requires --slug).",
+    )
+    build_cmd.add_argument(
+        "--fail-on-collision",
+        action="store_true",
+        help="Fail instead of appending -2, -3 when slug already exists.",
+    )
+    build_cmd.add_argument("--logo", type=str, default=None, help="Optional branding logo URL/path.")
+    build_cmd.add_argument(
+        "--bg-color",
+        type=str,
+        default=None,
+        help="Optional branding background hex color (e.g. #0f172a).",
+    )
+    build_cmd.add_argument(
+        "--accent-color",
+        type=str,
+        default=None,
+        help="Optional branding accent hex color (e.g. #3b82f6).",
+    )
+    build_cmd.add_argument("--quiet", action="store_true", help="Disable progress bar output.")
+
+    # `flipbook backends`
+    subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
+
+    # `flipbook validate`
+    validate_cmd = subparsers.add_parser(
+        "validate",
+        help="Validate a finished flipbook directory against the manifest schema.",
+    )
+    validate_cmd.add_argument("book_dir", type=Path, help="Path to books/<slug>/ directory.")
+    validate_cmd.add_argument(
+        "--schema",
+        type=Path,
+        default=_default_schema_path(),
+        help="Path to manifest JSON schema.",
+    )
+
+    return parser
+
+
+def _cmd_build(args: argparse.Namespace) -> int:
+    target_kb = None if args.target_kb == 0 else args.target_kb
+    config = BuildConfig(
+        input_path=args.input,
+        output_root=args.output,
+        slug=args.slug,
+        title=args.title,
+        backend=args.backend,
+        scale=args.scale,
+        quality=args.quality,
+        thumb_width=args.thumb_width,
+        target_kb=target_kb,
+        min_quality=args.min_quality,
+        copy_original=not args.no_original,
+        resume=args.resume,
+        fail_on_collision=args.fail_on_collision,
+        show_progress=not args.quiet,
+        branding=Branding(
+            logo=args.logo,
+            bg_color=args.bg_color,
+            accent_color=args.accent_color,
+        ),
+    )
+
+    result = build_book(config)
+    if result.slug_collided and result.original_slug:
+        print(
+            f"Note: slug '{result.original_slug}' already exists; wrote to '{result.slug}'.",
+            file=sys.stderr,
+        )
+    print(
+        f"Built '{result.slug}' ({result.page_count} pages: "
+        f"{result.rendered_pages} rendered, {result.resumed_pages} resumed) "
+        f"in {result.elapsed_seconds:.2f}s -> {result.output_dir}"
+    )
+    return 0
+
+
+def _cmd_backends() -> int:
+    for name, licence in list_backends().items():
+        print(f"{name:12s} {licence}")
+    return 0
+
+
+def _cmd_validate(args: argparse.Namespace) -> int:
+    book_dir = args.book_dir.expanduser().resolve()
+    manifest_path = book_dir / "manifest.json"
+    search_path = book_dir / "search.json"
+    schema_path = args.schema.expanduser().resolve()
+
+    if not manifest_path.is_file():
+        print(f"Error: missing manifest.json at {manifest_path}", file=sys.stderr)
+        return 1
+    if not search_path.is_file():
+        print(f"Error: missing search.json at {search_path}", file=sys.stderr)
+        return 1
+    if not schema_path.is_file():
+        print(f"Error: schema file not found at {schema_path}", file=sys.stderr)
+        return 1
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    errors = sorted(validator.iter_errors(manifest), key=lambda err: list(err.path))
+    if errors:
+        print(f"Manifest validation failed ({len(errors)} error(s)):", file=sys.stderr)
+        for err in errors:
+            location = ".".join(str(part) for part in err.path) or "<root>"
+            print(f"  - {location}: {err.message}", file=sys.stderr)
+        return 1
+
+    page_count = int(manifest["page_count"])
+    digits = int(manifest.get("page_file_digits", max(3, len(str(page_count)))))
+    missing_assets: list[str] = []
+    for page_num in range(1, page_count + 1):
+        stem = f"{page_num:0{digits}d}"
+        for rel in (f"pages/{stem}.webp", f"thumbs/{stem}.webp"):
+            if not (book_dir / rel).is_file():
+                missing_assets.append(rel)
+
+    if manifest.get("original_pdf") and not (book_dir / manifest["original_pdf"]).is_file():
+        missing_assets.append(str(manifest["original_pdf"]))
+
+    if missing_assets:
+        print(
+            f"Asset validation failed ({len(missing_assets)} missing file(s)): "
+            + ", ".join(missing_assets[:5]),
+            file=sys.stderr,
+        )
+        return 1
+
+    search_data = json.loads(search_path.read_text(encoding="utf-8"))
+    if not isinstance(search_data, list) or len(search_data) != page_count:
+        print(
+            f"Error: search.json must contain {page_count} page entries.",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(f"Valid flipbook: {book_dir} ({page_count} pages)")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entrypoint returning process exit code."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "build":
+            return _cmd_build(args)
+        if args.command == "backends":
+            return _cmd_backends()
+        if args.command == "validate":
+            return _cmd_validate(args)
+        parser.error(f"Unknown command: {args.command}")
+    except FlipbookError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nInterrupted. Progress is saved in .staging/ and can be resumed.", file=sys.stderr)
+        return 130
+    return 0

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=75.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flipbook"
+version = "0.1.0"
+description = "Self-hosted, static FlipHTML5-style flipbook converter and platform"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pymupdf",
+    "pillow",
+    "tqdm",
+    "jsonschema",
+]
+
+[project.optional-dependencies]
+pypdfium2 = ["pypdfium2"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+flipbook = "flipbook.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["flipbook*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"

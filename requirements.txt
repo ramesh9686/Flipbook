@@ -1,0 +1,14 @@
+# Core runtime dependencies (Phase 1 Converter MVP)
+# PyMuPDF is AGPL-3.0 (fine for personal self-hosted use).
+# For permissive Apache-2.0/BSD alternative, use `--backend pypdfium2`.
+pymupdf==2.3
+pillow==13.0.0
+tqdm==4.70.2
+jsonschema==4.26.0
+
+# Optional permissive PDF backend
+pypdfium2==5.16.0
+
+# Development & testing
+pytest==9.2.0
+ruff==0.17.8

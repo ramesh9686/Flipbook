@@ -1,0 +1,108 @@
+# Flipbook — Architecture & Phase Plan
+
+## Overview
+
+A free, $0-hosted, self-hosted FlipHTML5-style flipbook platform designed to hold **1,000+ flipbooks** over its lifetime without hitting Cloudflare Pages free-tier limits.
+
+```
+[Local Machine]
+  Input (PDF / DOCX / PPTX / XLSX / Images)
+        │
+        ▼
+  converter/ (Python CLI: `flipbook build ...`)
+        │   ├── PdfBackend (PyMuPDF default | pypdfium2 alternative)
+        │   ├── Atomic staging + resume checkpoints
+        │   └── Output: books/<slug>/
+        ▼
+  publisher/ (Phase 4: R2 uploader + books/index.json)
+        │
+        ▼
+[Cloudflare R2 — custom domain e.g. static.ramesh13.online]
+  books/index.json
+  books/<slug>/manifest.json
+  books/<slug>/search.json
+  books/<slug>/pages/001.webp ...
+  books/<slug>/thumbs/001.webp ...
+  books/<slug>/original.pdf (optional)
+        ▲
+        │  fetch()
+[Cloudflare Pages — single small static site e.g. flipbook.ramesh13.online]
+  viewer/ (Vanilla JS + StPageFlip + Tailwind CSS)
+```
+
+## Why This Split?
+
+| Constraint | Cloudflare Pages Free | Cloudflare R2 Free |
+| --- | --- | --- |
+| File count | 20,000 files / site | Unlimited objects |
+| Storage | Limited per deploy | 10 GB free |
+| Egress | Free | Free (with custom domain) |
+| Max file size | 25 MiB | 5 TiB |
+| Projects | 100 | Unlimited buckets |
+
+Putting **one small viewer** on Pages and **all book assets** in R2 ensures 1,000+ books never approach Pages' 20,000-file limit.
+
+## Book Output Format
+
+```
+books/<slug>/
+  manifest.json        # title, page_count, page_w, page_h, created, cover, toc[], links[], branding{}
+  search.json          # [{page: 1, text: "..."}]
+  pages/001.webp ...   # ~1.5x scale, WebP quality ~80 (target ~100-200 KB)
+  thumbs/001.webp ...  # ~200 px wide WebP
+  original.pdf         # optional, for the download button
+```
+
+- Zero-padded numbering: 3 digits (`001.webp`) up to 999 pages; widens automatically for 1,000+ pages.
+- `links[].rect` uses normalized `[x0, y0, x1, y1]` coordinates (`0.0–1.0`) relative to the page box, keeping clickable overlays accurate across viewport sizes, DPRs, and mixed-size PDFs.
+- When pages have differing dimensions, `manifest.json` sets `has_mixed_sizes: true` and populates `page_sizes`. Uniform PDFs omit `page_sizes` to stay compact.
+
+## Converter Architecture (Phase 1)
+
+```
+flipbook/
+  __init__.py          # package version
+  __main__.py          # `python -m flipbook`
+  cli.py               # argparse CLI (`flipbook build ...`)
+  models.py            # dataclasses (BuildConfig, TocEntry, LinkAnnotation, BookManifest, ...)
+  exceptions.py        # clear domain errors (EncryptedPdfError, CollisionError, ...)
+  slug.py              # Unicode-safe, collision-avoiding slug generator
+  validation.py        # extension, size, path-traversal, and slug sanitization
+  pipeline.py          # staging, resume checkpoints, WebP encoding, atomic promotion
+  backends/
+    base.py            # PdfBackend & PdfDocument protocols
+    factory.py         # backend lookup ("pymupdf" | "pypdfium2")
+    pymupdf_backend.py # PyMuPDF (AGPL-3.0) default backend
+    pypdfium2_backend.py # pypdfium2 (Apache-2.0 / BSD-3-Clause) alternative backend
+```
+
+### Atomic Build & Resume Protocol
+
+1. Resolve a collision-free slug (or validate `--resume` against an existing `.staging/<slug>/`).
+2. Create/open `<output_root>/.staging/<slug>/` with `pages/` and `thumbs/`.
+3. Record build fingerprint (`source_sha256`, `source_size`, `page_count`, `scale`, `quality`, `thumb_width`, `backend`) in `.build_state.json`.
+4. Resume rejects mismatched source files or incompatible build options to avoid corrupting partial output.
+5. For each unfinished page:
+   - Render RGB image via `PdfBackend`
+   - Encode full WebP (optional adaptive quality step-down if `--target-kb` is exceeded)
+   - Encode thumbnail WebP (`~200 px` wide)
+   - Write each file via `*.tmp` + `os.replace()`
+   - Extract text & links and checkpoint `.build_state.json`
+6. Write `search.json`, `manifest.json`, and optional `original.pdf` inside staging.
+7. Validate `manifest.json` structure internally, then atomically promote staging to `<output_root>/<slug>/`.
+8. If `<output_root>/<slug>/` unexpectedly appeared before promotion, abort without overwriting.
+
+## Licence Comparison (PDF Backends)
+
+| Backend | Library | Licence | Notes |
+| --- | --- | --- | --- |
+| `pymupdf` (default) | PyMuPDF (`fitz`) | AGPL-3.0 (commercial licence available) | Fastest rendering, full link & TOC extraction, great text accuracy. Fine for personal use. |
+| `pypdfium2` | pypdfium2 + PDFium | Apache-2.0 / BSD-3-Clause | Permissive alternative for closed-source/commercial SaaS redistribution. Renders pages, extracts text & TOC; link-rectangle extraction is best-effort/minimal in Phase 1. |
+
+## Future Phases (Boundaries)
+
+- **Phase 2 (`viewer/`)**: Static StPageFlip + Tailwind viewer reading `manifest.json`.
+- **Phase 3 (`dashboard/` + Office/image converters)**: Django + SQLite dashboard, LibreOffice headless & `img2pdf` inputs.
+- **Phase 4 (`publisher/`)**: R2 upload (`boto3`/`rclone`), `books/index.json`, Cloudflare Pages & custom-domain docs.
+- **Phase 5**: `python-pptx` embedded video/GIF extraction + `ffmpeg` compression.
+- **Phase 6**: Enhanced search/links, lightweight analytics model, password-protected books.

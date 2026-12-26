@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flipbook.local/schemas/manifest.schema.json",
+  "title": "Flipbook Manifest",
+  "description": "Metadata manifest describing a static flipbook directory.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "slug",
+    "title",
+    "page_count",
+    "page_w",
+    "page_h",
+    "created",
+    "cover",
+    "toc",
+    "links",
+    "branding"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "page_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "page_w": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "page_h": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "created": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cover": {
+      "type": "string",
+      "pattern": "^pages/[0-9]+\\.webp$"
+    },
+    "cover_thumb": {
+      "type": "string",
+      "pattern": "^thumbs/[0-9]+\\.webp$"
+    },
+    "page_file_digits": {
+      "type": "integer",
+      "minimum": 3
+    },
+    "has_mixed_sizes": {
+      "type": "boolean"
+    },
+    "page_sizes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["page", "w", "h"],
+        "additionalProperties": false,
+        "properties": {
+          "page": { "type": "integer", "minimum": 1 },
+          "w": { "type": "integer", "minimum": 1 },
+          "h": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "original_pdf": {
+      "type": ["string", "null"],
+      "pattern": "^original\\.pdf$"
+    },
+    "backend": {
+      "type": "string",
+      "enum": ["pymupdf", "pypdfium2"]
+    },
+    "source_filename": {
+      "type": "string"
+    },
+    "toc": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "page", "level"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" },
+          "page": { "type": "integer", "minimum": 1 },
+          "level": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["page", "type", "rect"],
+        "additionalProperties": false,
+        "properties": {
+          "page": { "type": "integer", "minimum": 1 },
+          "type": { "type": "string", "enum": ["uri", "goto"] },
+          "rect": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "number", "minimum": 0, "maximum": 1 }
+          },
+          "uri": { "type": "string" },
+          "target_page": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "branding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "logo": { "type": ["string", "null"] },
+        "bg_color": { "type": ["string", "null"] },
+        "accent_color": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
