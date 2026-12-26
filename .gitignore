@@ -18,10 +18,12 @@ Thumbs.db
 .env
 *.sqlite3
 
-# Generated books live in R2; keep only the sample book in git
+# Generated books live in R2; keep only the sample and demo books in git
 books/*
 !books/sample-book/
+!books/demo-book/
 tmp/
+exports/
 
 # Viewer node dependencies (compiled dist/ and vendor/ stay tracked for zero-build hosting)
 viewer/node_modules/

@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.1",
+  "slug": "demo-book",
+  "title": "Flipbook Demo (Phase A)",
+  "page_count": 6,
+  "page_w": 893,
+  "page_h": 1263,
+  "created": "2026-12-26T08:00:53.512474Z",
+  "cover": "pages/001.webp",
+  "cover_thumb": "thumbs/001.webp",
+  "page_file_digits": 3,
+  "has_mixed_sizes": true,
+  "original_pdf": "original.pdf",
+  "backend": "pymupdf",
+  "source_filename": "sample.pdf",
+  "toc": [
+    {
+      "title": "Cover",
+      "page": 1,
+      "level": 1
+    },
+    {
+      "title": "Chapter 1: Architecture Overview",
+      "page": 2,
+      "level": 1
+    },
+    {
+      "title": "Section 1.1: Performance & WebP",
+      "page": 3,
+      "level": 2
+    },
+    {
+      "title": "Chapter 2: Unicode & Global Text",
+      "page": 4,
+      "level": 1
+    },
+    {
+      "title": "Landscape Spread",
+      "page": 5,
+      "level": 1
+    },
+    {
+      "title": "Back Cover",
+      "page": 6,
+      "level": 1
+    }
+  ],
+  "links": [
+    {
+      "page": 2,
+      "type": "uri",
+      "rect": [
+        0.080672,
+        0.546318,
+        0.487395,
+        0.586698
+      ],
+      "uri": "https://example.com"
+    },
+    {
+      "page": 2,
+      "type": "goto",
+      "rect": [
+        0.080672,
+        0.610451,
+        0.487395,
+        0.650831
+      ],
+      "target_page": 4
+    }
+  ],
+  "branding": {
+    "logo": null,
+    "bg_color": "#0f172a",
+    "accent_color": "#3b82f6"
+  },
+  "page_sizes": [
+    {
+      "page": 1,
+      "w": 893,
+      "h": 1263
+    },
+    {
+      "page": 2,
+      "w": 893,
+      "h": 1263
+    },
+    {
+      "page": 3,
+      "w": 893,
+      "h": 1263
+    },
+    {
+      "page": 4,
+      "w": 893,
+      "h": 1263
+    },
+    {
+      "page": 5,
+      "w": 1263,
+      "h": 893
+    },
+    {
+      "page": 6,
+      "w": 893,
+      "h": 1263
+    }
+  ],
+  "features": {
+    "qr": true,
+    "qr_base_url": "https://flipbook.ramesh13.online/viewer/?book=demo-book",
+    "pwa": true,
+    "single_file": true
+  }
+}

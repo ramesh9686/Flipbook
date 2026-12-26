@@ -364,6 +364,7 @@ def build_book(
         links=all_links,
         branding=branding,
         page_sizes=page_sizes if has_mixed_sizes else None,
+        features=config.features,
     )
 
     atomic_write_json(staging_dir / "search.json", [entry.to_dict() for entry in search_entries])

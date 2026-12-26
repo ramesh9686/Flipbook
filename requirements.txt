@@ -6,6 +6,9 @@ pillow==13.0.0
 tqdm==4.70.2
 jsonschema==4.26.0
 
+# Optional Phase A (QR code export — BSD-3-Clause)
+qrcode==8.3.1
+
 # Optional permissive PDF backend
 pypdfium2==5.16.0
 

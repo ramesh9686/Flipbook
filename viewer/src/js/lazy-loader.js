@@ -4,11 +4,12 @@
  * showing each page's low-res thumbnail placeholder immediately with a blur-up reveal.
  */
 export class PageLazyLoader {
-  constructor({ baseUrl, pageCount, digits, windowRadius = 3 }) {
+  constructor({ baseUrl, pageCount, digits, windowRadius = 3, embedded = null }) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
     this.pageCount = pageCount;
     this.digits = digits || Math.max(3, String(pageCount).length);
     this.windowRadius = windowRadius;
+    this.embedded = embedded;
     this.loadedPages = new Set();
     this.inflightPages = new Set();
   }
@@ -18,10 +19,16 @@ export class PageLazyLoader {
   }
 
   pageUrl(pageNum) {
+    if (this.embedded?.pages?.[String(pageNum)]) {
+      return this.embedded.pages[String(pageNum)];
+    }
     return `${this.baseUrl}/pages/${this.stem(pageNum)}.webp`;
   }
 
   thumbUrl(pageNum) {
+    if (this.embedded?.thumbs?.[String(pageNum)]) {
+      return this.embedded.thumbs[String(pageNum)];
+    }
     return `${this.baseUrl}/thumbs/${this.stem(pageNum)}.webp`;
   }
 

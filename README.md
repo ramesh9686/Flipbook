@@ -132,6 +132,53 @@ Planned deployment split (Phase 4):
 | Cloudflare Pages | 20,000 files / site, 25 MiB / file, 100 projects | Storing 1,000+ books directly in Pages breaks the file cap; keeping only `viewer/` stays far below it. |
 | Cloudflare R2 | 10 GB storage, 1M Class A / 10M Class B ops/month, free egress | Ideal for static WebP flipbooks, manifests, and PDFs served via custom domain. |
 
+## Optional Feature Matrix & Flags (`manifest.json` `schema_version: "1.1"`)
+
+Every advanced feature is opt-in under `manifest.features` and lazy-loaded only when enabled. Books without a flag (such as `books/sample-book/`) keep exact legacy `1.0` behavior.
+
+| Feature | Flag in `manifest.features` | CLI / Viewer Entry | Status |
+| --- | --- | --- | --- |
+| Single-file offline HTML | `single_file: true` | `flipbook export-single <slug> [--low-res]` | **Phase A ✅** |
+| Installable offline PWA | `pwa: true` | `flipbook pwa <slug>` (or `--pwa`) + `viewer/src/js/modules/pwa.js` | **Phase A ✅** |
+| Per-page QR codes | `qr: true`, `qr_base_url: "..."` | `flipbook qr <slug> --pages 1-10` + `viewer/src/js/modules/qr.js` | **Phase A ✅** |
+| Read-aloud + highlighting | `read_aloud: true` | Web Speech API (lazy module) | Phase B (planned) |
+| Dyslexia-friendly text view | `text_view: true` | Plain resizable reader view | Phase B (planned) |
+| OCR for scanned PDFs | `ocr: true` | `flipbook build --ocr` (Tesseract) | Phase B (planned) |
+| Zero-upload browser maker | — | `/make/` (PDF.js + fflate) | Phase C (planned) |
+| 3D library | — | `/library/` (three.js + 2D fallback) | Phase D (planned) |
+| Live data page overlays | `overlays: [...]` | `flipbook add-overlay` + Chart/Table/Globe | Phase E (planned) |
+| Edition diff / Notes | `edition_diff`, `reader_notes` | `flipbook diff` / localStorage | Phase F (optional) |
+
+### Phase A Usage Examples
+
+```powershell
+# Build demo book with Phase A feature flags
+flipbook build samples\sample.pdf --slug demo-book --title "Flipbook Demo (Phase A)" `
+  --enable-qr --enable-pwa --enable-single-file `
+  --qr-base-url "https://flipbook.ramesh13.online/viewer/?book=demo-book"
+
+# A1: Export one self-contained offline HTML file (works via double-click file://)
+flipbook export-single demo-book --pwa
+flipbook export-single demo-book --low-res --out exports\demo-book-compact.html
+
+# A2: Export printable per-page QR codes (PNG + SVG)
+flipbook qr demo-book --pages 1-6 --format both
+```
+
+## Dependency Licences
+
+| Package | Version | Licence | Used For |
+| --- | --- | --- | --- |
+| `pymupdf` | `2.3` | **AGPL-3.0** (commercial available) | Default PDF rendering, text, TOC, links |
+| `pypdfium2` | `5.16.0` | Apache-2.0 / BSD-3-Clause | Optional permissive PDF backend |
+| `pillow` | `13.0.0` | HPND | WebP encoding, thumbnails, PWA icons |
+| `tqdm` | `4.70.2` | MPL-2.0 / MIT | CLI progress bar |
+| `jsonschema` | `4.26.0` | MIT | Manifest schema validation |
+| `qrcode` | `8.3.1` | BSD-3-Clause | Phase A2 CLI PNG/SVG QR generation |
+| `page-flip` (npm) | `2.0.7` | MIT | Realistic page flip engine |
+| `tailwindcss` (npm) | `4.1.11` | MIT | Compiled static CSS |
+| `qrcode-generator` (npm) | `2.0.4` | MIT | Phase A2 lazy client-side SVG/PNG QR codes |
+
 ## PDF Backend Licence Notes
 
 | Backend | Package | Licence | Capabilities |

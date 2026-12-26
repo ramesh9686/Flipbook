@@ -5,13 +5,14 @@
   "type": "module",
   "description": "Static FlipHTML5-style viewer powered by StPageFlip, vanilla JS, and Tailwind CSS.",
   "scripts": {
-    "copy:vendor": "node -e \"import fs from 'node:fs'; fs.mkdirSync('vendor',{recursive:true}); fs.copyFileSync('node_modules/page-flip/dist/js/page-flip.browser.js','vendor/page-flip.browser.js');\"",
+    "copy:vendor": "node -e \"import fs from 'node:fs'; fs.mkdirSync('vendor',{recursive:true}); fs.copyFileSync('node_modules/page-flip/dist/js/page-flip.browser.js','vendor/page-flip.browser.js'); fs.copyFileSync('node_modules/qrcode-generator/dist/qrcode.mjs','vendor/qrcode.mjs');\"",
     "build:css": "tailwindcss -i ./src/styles.css -o ./dist/styles.css --minify",
     "watch:css": "tailwindcss -i ./src/styles.css -o ./dist/styles.css --watch",
     "build": "npm run copy:vendor && npm run build:css"
   },
   "dependencies": {
-    "page-flip": "2.0.7"
+    "page-flip": "2.0.7",
+    "qrcode-generator": "2.0.4"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.1.11",

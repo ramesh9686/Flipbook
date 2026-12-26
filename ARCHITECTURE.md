@@ -99,6 +99,19 @@ flipbook/
 | `pymupdf` (default) | PyMuPDF (`fitz`) | AGPL-3.0 (commercial licence available) | Fastest rendering, full link & TOC extraction, great text accuracy. Fine for personal use. |
 | `pypdfium2` | pypdfium2 + PDFium | Apache-2.0 / BSD-3-Clause | Permissive alternative for closed-source/commercial SaaS redistribution. Renders pages, extracts text & TOC; link-rectangle extraction is best-effort/minimal in Phase 1. |
 
+## Manifest Schema Evolution
+
+| Version | Changes | Backward Compatibility |
+| --- | --- | --- |
+| `1.0` | Initial converter contract (`title`, `page_count`, `page_w`, `page_h`, `created`, `cover`, `toc`, `links`, `branding`, optional `page_sizes`). | Still accepted by `schemas/manifest.schema.json` and viewer. |
+| `1.1` | Added optional `features` object (`single_file`, `pwa`, `qr`, `qr_base_url`, `read_aloud`, `text_view`, `ocr`, `overlays`, `edition_diff`, `reader_notes`). | Fully optional — books without a flag keep exact `1.0` behavior. |
+
+## Optional Feature Modules (Phase A Implemented)
+
+- **A1 Single-File Offline Export** (`flipbook/export_single.py`, CLI `flipbook export-single <slug>`): bundles CSS, StPageFlip, viewer JS (classic IIFE for `file://` compatibility), `manifest.json`, `search.json`, optional overlay JSON, and base64 WebP pages into ONE HTML file with zero network requests. Warns above 50 MiB; `--low-res` downscales & recompresses.
+- **A1 Optional PWA Mode** (`flipbook/pwa.py`, CLI `flipbook pwa <slug>` or `--pwa`, viewer lazy module `viewer/src/js/modules/pwa.js`): writes `manifest.webmanifest`, PNG icons, and versioned cache-first `sw.js`. Activated only when `manifest.features.pwa === true`.
+- **A2 Per-Page QR Codes** (`flipbook/qr.py`, CLI `flipbook qr <slug> --pages 1-10`, viewer lazy module `viewer/src/js/modules/qr.js` using MIT `qrcode-generator`): exports printable PNG/SVG QR codes and renders an interactive per-page QR card inside the Share modal only when `manifest.features.qr === true`.
+
 ## Future Phases (Boundaries)
 
 - **Phase 2 (`viewer/`)**: Static StPageFlip + Tailwind viewer reading `manifest.json`.

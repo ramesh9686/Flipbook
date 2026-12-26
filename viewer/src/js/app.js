@@ -173,11 +173,17 @@ class FlipbookApp {
       btnCopyShare: document.getElementById("btn-copy-share"),
       btnCopyEmbed: document.getElementById("btn-copy-embed"),
       btnNativeShare: document.getElementById("btn-native-share"),
+      qrSection: document.getElementById("qr-section"),
+      qrPreview: document.getElementById("qr-preview"),
+      qrCaption: document.getElementById("qr-caption"),
+      btnQrSvg: document.getElementById("btn-qr-svg"),
+      btnQrPng: document.getElementById("btn-qr-png"),
       printRoot: document.getElementById("print-root"),
     };
 
     this.config = null;
     this.manifest = null;
+    this.embedded = window.__FLIPBOOK_EMBEDDED__ || null;
     this.pageFlip = null;
     this.lazyLoader = null;
     this.searchIndex = null;
@@ -214,16 +220,30 @@ class FlipbookApp {
     this.el.loading.hidden = false;
     this.el.error.hidden = true;
     try {
-      this.config = resolveConfig();
-      if (this.config.isEmbed) {
-        document.body.classList.add("is-embed");
+      if (this.embedded?.manifest) {
+        this.config = {
+          slug: this.embedded.slug || this.embedded.manifest.slug,
+          booksBaseUrl: "",
+          bookUrl: "",
+          lazyWindow: 3,
+          isEmbed: false,
+        };
+        this.manifest = this.embedded.manifest;
+        if (Array.isArray(this.embedded.search)) {
+          this.searchIndex = new BookSearchIndex(this.embedded.search);
+          this.searchLoaded = true;
+        }
+      } else {
+        this.config = resolveConfig();
+        if (this.config.isEmbed) {
+          document.body.classList.add("is-embed");
+        }
+        const res = await fetch(`${this.config.bookUrl}/manifest.json`, { cache: "no-cache" });
+        if (!res.ok) {
+          throw new Error(`Manifest request failed (${res.status} ${res.statusText}).`);
+        }
+        this.manifest = await res.json();
       }
-
-      const res = await fetch(`${this.config.bookUrl}/manifest.json`, { cache: "no-cache" });
-      if (!res.ok) {
-        throw new Error(`Manifest request failed (${res.status} ${res.statusText}).`);
-      }
-      this.manifest = await res.json();
       this.bookmarks = new BookmarkStore(this.config.slug);
 
       applyVisualSettings(this.settings, this.manifest.branding || {});
@@ -235,6 +255,13 @@ class FlipbookApp {
       this._renderBookInfo();
       this._initPageFlip(parseHashPage(this.manifest.page_count));
       this.el.loading.hidden = true;
+
+      // Optional A1 PWA module: lazy-load ONLY when explicitly enabled in manifest.features.pwa
+      if (!this.embedded && this.manifest.features?.pwa === true) {
+        import("./modules/pwa.js")
+          .then((mod) => mod.registerBookPwa({ bookUrl: this.config.bookUrl }))
+          .catch(() => {});
+      }
     } catch (err) {
       this.el.loading.hidden = true;
       this.el.error.hidden = false;
@@ -249,7 +276,10 @@ class FlipbookApp {
       this.el.brandMark.hidden = false;
       return;
     }
-    const logoSrc = /^https?:\/\//i.test(logo) ? logo : `${this.config.bookUrl}/${logo}`;
+    const logoSrc =
+      /^https?:\/\//i.test(logo) || logo.startsWith("data:")
+        ? logo
+        : `${this.config.bookUrl}/${logo}`;
     this.el.brandLogo.src = logoSrc;
     this.el.brandLogo.alt = this.manifest.title;
     this.el.brandLogo.hidden = false;
@@ -293,6 +323,7 @@ class FlipbookApp {
       pageCount: this.manifest.page_count,
       digits: this.manifest.page_file_digits,
       windowRadius: this.config.lazyWindow,
+      embedded: this.embedded,
     });
   }
 
@@ -973,6 +1004,35 @@ class FlipbookApp {
     this.el.shareX.href = `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`;
     this.el.shareLinkedin.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encUrl}`;
     this.el.shareEmail.href = `mailto:?subject=${encText}&body=${encUrl}`;
+
+    // Optional A2 QR module: lazy-load ONLY when features.qr === true
+    if (this.manifest?.features?.qr === true) {
+      const qrBase = this.manifest.features.qr_base_url;
+      const qrTargetUrl = qrBase
+        ? `${String(qrBase).split("#")[0]}#page=${this.currentPage}`
+        : shareUrl;
+      this.el.qrSection.hidden = false;
+      this.el.qrCaption.textContent = qrTargetUrl;
+      const loadQr = window.__FLIPBOOK_QR_MODULE__
+        ? Promise.resolve(window.__FLIPBOOK_QR_MODULE__)
+        : import("./modules/qr.js");
+      loadQr
+        .then((mod) =>
+          mod.renderQrIntoModal({
+            container: this.el.qrPreview,
+            url: qrTargetUrl,
+            pageNum: this.currentPage,
+            slug: this.manifest.slug,
+            downloadBtnSvg: this.el.btnQrSvg,
+            downloadBtnPng: this.el.btnQrPng,
+          })
+        )
+        .catch(() => {
+          this.el.qrSection.hidden = true;
+        });
+    } else {
+      this.el.qrSection.hidden = true;
+    }
   }
 
   _prepareAndPrint() {

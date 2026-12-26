@@ -1681,3 +1681,34 @@ body.show-link-hints .pdf-link-hotspot {
   background: var(--glass-highlight);
   color: var(--text-primary);
 }
+
+/* Optional QR section inside Share modal (only visible when features.qr === true) */
+#qr-section[hidden] { display: none !important; }
+.qr-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-highlight);
+}
+.qr-preview {
+  flex-shrink: 0;
+  padding: 6px;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.4);
+}
+.qr-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.qr-caption {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}

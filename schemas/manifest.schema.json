@@ -21,7 +21,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "1.0"
+      "enum": ["1.0", "1.1"]
     },
     "slug": {
       "type": "string",
@@ -126,6 +126,42 @@
         "logo": { "type": ["string", "null"] },
         "bg_color": { "type": ["string", "null"] },
         "accent_color": { "type": ["string", "null"] }
+      }
+    },
+    "features": {
+      "type": "object",
+      "description": "Optional per-book feature flags. Omitting a flag keeps legacy v1.0 behavior.",
+      "additionalProperties": false,
+      "properties": {
+        "single_file": { "type": "boolean" },
+        "pwa": { "type": "boolean" },
+        "qr": { "type": "boolean" },
+        "qr_base_url": { "type": ["string", "null"] },
+        "read_aloud": { "type": "boolean" },
+        "text_view": { "type": "boolean" },
+        "ocr": { "type": "boolean" },
+        "overlays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["page", "type", "src", "bbox"],
+            "additionalProperties": false,
+            "properties": {
+              "page": { "type": "integer", "minimum": 1 },
+              "type": { "type": "string", "enum": ["chart", "table", "globe"] },
+              "src": { "type": "string", "minLength": 1 },
+              "bbox": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": { "type": "number", "minimum": 0, "maximum": 1 }
+              },
+              "config": { "type": "object" }
+            }
+          }
+        },
+        "edition_diff": { "type": "boolean" },
+        "reader_notes": { "type": "boolean" }
       }
     }
   }

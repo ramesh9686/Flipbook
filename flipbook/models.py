@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 LinkType = Literal["uri", "goto"]
 
 
@@ -105,6 +105,7 @@ class BookManifest:
     links: list[LinkAnnotation] = field(default_factory=list)
     branding: Branding = field(default_factory=Branding)
     page_sizes: list[PageSize] | None = None
+    features: dict[str, Any] | None = None
     schema_version: str = SCHEMA_VERSION
 
     def to_dict(self) -> dict[str, Any]:
@@ -129,6 +130,8 @@ class BookManifest:
         }
         if self.has_mixed_sizes and self.page_sizes is not None:
             payload["page_sizes"] = [size.to_dict() for size in self.page_sizes]
+        if self.features:
+            payload["features"] = self.features
         return payload
 
 
@@ -152,6 +155,7 @@ class BuildConfig:
     fail_on_collision: bool = False
     show_progress: bool = True
     branding: Branding = field(default_factory=Branding)
+    features: dict[str, Any] | None = None
     max_file_size_bytes: int = 500 * 1024 * 1024
 
     def fingerprint(self, source_sha256: str, source_size: int, page_count: int) -> dict[str, Any]:

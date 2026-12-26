@@ -11,8 +11,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from flipbook.backends import list_backends
 from flipbook.exceptions import FlipbookError
+from flipbook.export_single import export_single_file
 from flipbook.models import Branding, BuildConfig
 from flipbook.pipeline import build_book
+from flipbook.pwa import generate_pwa_assets
+from flipbook.qr import export_page_qrs
 
 
 def _default_schema_path() -> Path:
@@ -103,6 +106,117 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Optional branding accent hex color (e.g. #3b82f6).",
     )
     build_cmd.add_argument("--quiet", action="store_true", help="Disable progress bar output.")
+    build_cmd.add_argument(
+        "--enable-qr",
+        action="store_true",
+        help="Enable optional per-page QR module in manifest.features.",
+    )
+    build_cmd.add_argument(
+        "--qr-base-url",
+        type=str,
+        default=None,
+        help="Absolute viewer URL used for QR deep links (e.g. https://site/viewer/?book=slug).",
+    )
+    build_cmd.add_argument(
+        "--enable-pwa",
+        action="store_true",
+        help="Enable optional offline PWA registration in manifest.features.",
+    )
+    build_cmd.add_argument(
+        "--enable-single-file",
+        action="store_true",
+        help="Mark single_file feature flag in manifest.features.",
+    )
+
+    # `flipbook export-single`
+    export_cmd = subparsers.add_parser(
+        "export-single",
+        help="Export a finished book into one self-contained offline HTML file.",
+    )
+    export_cmd.add_argument("slug", type=str, help="Book slug inside --output-root.")
+    export_cmd.add_argument(
+        "--output-root",
+        type=Path,
+        default=Path("books"),
+        help="Books root directory (default: books).",
+    )
+    export_cmd.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Destination HTML path (default: exports/<slug>.html).",
+    )
+    export_cmd.add_argument(
+        "--viewer-dir",
+        type=Path,
+        default=None,
+        help="Path to the static viewer/ directory.",
+    )
+    export_cmd.add_argument(
+        "--low-res",
+        action="store_true",
+        help="Downscale and recompress page images to shrink the HTML file.",
+    )
+    export_cmd.add_argument(
+        "--low-res-max-width",
+        type=int,
+        default=800,
+        help="Max image width when using --low-res (default: 800).",
+    )
+    export_cmd.add_argument(
+        "--low-res-quality",
+        type=int,
+        default=62,
+        help="WebP quality when using --low-res (default: 62).",
+    )
+    export_cmd.add_argument(
+        "--pwa",
+        action="store_true",
+        help="Also generate PWA manifest.webmanifest, icons, and sw.js inside the book folder.",
+    )
+
+    # `flipbook pwa`
+    pwa_cmd = subparsers.add_parser(
+        "pwa",
+        help="Generate installable PWA manifest.webmanifest, icons, and sw.js for a book.",
+    )
+    pwa_cmd.add_argument("slug", type=str, help="Book slug inside --output-root.")
+    pwa_cmd.add_argument("--output-root", type=Path, default=Path("books"))
+    pwa_cmd.add_argument("--out", type=Path, default=None, help="Output dir (default: book folder).")
+    pwa_cmd.add_argument("--start-url", type=str, default=None, help="Optional PWA start_url.")
+
+    # `flipbook qr`
+    qr_cmd = subparsers.add_parser(
+        "qr",
+        help="Export per-page PNG/SVG QR codes linking to #page=N.",
+    )
+    qr_cmd.add_argument("slug", type=str, help="Book slug inside --output-root.")
+    qr_cmd.add_argument("--output-root", type=Path, default=Path("books"))
+    qr_cmd.add_argument(
+        "--pages",
+        type=str,
+        default="all",
+        help="Page range such as '1-10', '1,3,5-7', or 'all' (default: all).",
+    )
+    qr_cmd.add_argument(
+        "--format",
+        choices=["png", "svg", "both"],
+        default="both",
+        help="Output image format (default: both).",
+    )
+    qr_cmd.add_argument(
+        "--base-url",
+        type=str,
+        default=None,
+        help="Base viewer URL (overrides manifest.features.qr_base_url).",
+    )
+    qr_cmd.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Output directory (default: books/<slug>/qr).",
+    )
+    qr_cmd.add_argument("--box-size", type=int, default=8, help="QR module pixel size (default: 8).")
 
     # `flipbook backends`
     subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
@@ -125,6 +239,16 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _cmd_build(args: argparse.Namespace) -> int:
     target_kb = None if args.target_kb == 0 else args.target_kb
+    features: dict[str, object] = {}
+    if args.enable_qr:
+        features["qr"] = True
+    if args.qr_base_url:
+        features["qr_base_url"] = args.qr_base_url
+    if args.enable_pwa:
+        features["pwa"] = True
+    if args.enable_single_file:
+        features["single_file"] = True
+
     config = BuildConfig(
         input_path=args.input,
         output_root=args.output,
@@ -145,6 +269,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
             bg_color=args.bg_color,
             accent_color=args.accent_color,
         ),
+        features=features or None,
     )
 
     result = build_book(config)
@@ -157,6 +282,71 @@ def _cmd_build(args: argparse.Namespace) -> int:
         f"Built '{result.slug}' ({result.page_count} pages: "
         f"{result.rendered_pages} rendered, {result.resumed_pages} resumed) "
         f"in {result.elapsed_seconds:.2f}s -> {result.output_dir}"
+    )
+    return 0
+
+
+def _cmd_export_single(args: argparse.Namespace) -> int:
+    book_dir = args.output_root / args.slug
+    result = export_single_file(
+        book_dir,
+        viewer_dir=args.viewer_dir,
+        output_path=args.out,
+        low_res=args.low_res,
+        low_res_max_width=args.low_res_max_width,
+        low_res_quality=args.low_res_quality,
+    )
+    size_mb = result.size_bytes / (1024 * 1024)
+    if result.warned_large:
+        print(
+            f"Warning: exported file is {size_mb:.1f} MiB (> 50 MiB). "
+            "Consider re-running with --low-res to reduce size.",
+            file=sys.stderr,
+        )
+    print(
+        f"Exported single-file offline HTML ({result.page_count} pages, {size_mb:.2f} MiB) "
+        f"-> {result.output_path}"
+    )
+    if args.pwa:
+        pwa_res = generate_pwa_assets(book_dir)
+        print(
+            f"Generated PWA assets ({len(pwa_res.files)} files, cache {pwa_res.cache_name}) "
+            f"-> {pwa_res.out_dir}"
+        )
+    return 0
+
+
+def _cmd_pwa(args: argparse.Namespace) -> int:
+    result = generate_pwa_assets(
+        args.output_root / args.slug,
+        out_dir=args.out,
+        start_url=args.start_url,
+    )
+    print(
+        f"Generated PWA assets ({len(result.files)} files, cache {result.cache_name}) "
+        f"-> {result.out_dir}"
+    )
+    return 0
+
+
+def _cmd_qr(args: argparse.Namespace) -> int:
+    result = export_page_qrs(
+        args.output_root / args.slug,
+        page_spec=args.pages,
+        fmt=args.format,
+        base_url=args.base_url,
+        out_dir=args.out,
+        box_size=args.box_size,
+    )
+    if not result.used_base_url:
+        print(
+            "Note: no --base-url or manifest.features.qr_base_url set; "
+            "QR codes encode relative '#page=N' fragments.",
+            file=sys.stderr,
+        )
+    print(
+        f"Exported {len(result.files)} QR file(s) for {len(result.pages)} page(s) "
+        f"-> {result.out_dir}"
     )
     return 0
 
@@ -234,6 +424,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "build":
             return _cmd_build(args)
+        if args.command == "export-single":
+            return _cmd_export_single(args)
+        if args.command == "pwa":
+            return _cmd_pwa(args)
+        if args.command == "qr":
+            return _cmd_qr(args)
         if args.command == "backends":
             return _cmd_backends()
         if args.command == "validate":
