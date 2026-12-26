@@ -25,3 +25,5 @@ tmp/
 
 # Viewer node dependencies (compiled dist/ and vendor/ stay tracked for zero-build hosting)
 viewer/node_modules/
+!viewer/dist/
+!viewer/dist/styles.css
