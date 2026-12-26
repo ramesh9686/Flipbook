@@ -1,7 +1,7 @@
 {
-  "name": "Flipbook Demo (Phase A)",
-  "short_name": "Flipbook Demo (Phase A)",
-  "description": "Offline-capable flipbook: Flipbook Demo (Phase A)",
+  "name": "Flipbook Demo (Phase A+B)",
+  "short_name": "Flipbook Demo (Phase A+B",
+  "description": "Offline-capable flipbook: Flipbook Demo (Phase A+B)",
   "start_url": "./?book=demo-book",
   "display": "standalone",
   "background_color": "#0f172a",

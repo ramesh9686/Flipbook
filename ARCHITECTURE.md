@@ -112,6 +112,12 @@ flipbook/
 - **A1 Optional PWA Mode** (`flipbook/pwa.py`, CLI `flipbook pwa <slug>` or `--pwa`, viewer lazy module `viewer/src/js/modules/pwa.js`): writes `manifest.webmanifest`, PNG icons, and versioned cache-first `sw.js`. Activated only when `manifest.features.pwa === true`.
 - **A2 Per-Page QR Codes** (`flipbook/qr.py`, CLI `flipbook qr <slug> --pages 1-10`, viewer lazy module `viewer/src/js/modules/qr.js` using MIT `qrcode-generator`): exports printable PNG/SVG QR codes and renders an interactive per-page QR card inside the Share modal only when `manifest.features.qr === true`.
 
+## Optional Feature Modules (Phase B Implemented)
+
+- **B1 Read-Aloud** (`viewer/src/js/modules/read-aloud.js`, flag `read_aloud: true`): uses Web Speech API over `search.json` with play/pause, speed, voice picker, and auto-turn. Highlights spoken words via `boundary` events and degrades gracefully to sentence-level or page-level highlighting.
+- **B2 Accessible Text View** (`viewer/src/js/modules/text-view.js`, flag `text_view: true`): screen-reader semantic plain reading view with resizable font, line spacing, high-contrast/sepia themes, dyslexia-friendly spacing toggle, and `OCR extracted` badge.
+- **B3 Optional OCR** (`flipbook/ocr.py`, CLI `--ocr [--ocr-lang eng]`, flag `ocr: true`): runs Tesseract (`pytesseract`, Apache-2.0) on pages with fewer than 10 non-whitespace characters and records `"source": "ocr"` in `search.json`.
+
 ## Future Phases (Boundaries)
 
 - **Phase 2 (`viewer/`)**: Static StPageFlip + Tailwind viewer reading `manifest.json`.

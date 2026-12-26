@@ -141,9 +141,9 @@ Every advanced feature is opt-in under `manifest.features` and lazy-loaded only 
 | Single-file offline HTML | `single_file: true` | `flipbook export-single <slug> [--low-res]` | **Phase A ✅** |
 | Installable offline PWA | `pwa: true` | `flipbook pwa <slug>` (or `--pwa`) + `viewer/src/js/modules/pwa.js` | **Phase A ✅** |
 | Per-page QR codes | `qr: true`, `qr_base_url: "..."` | `flipbook qr <slug> --pages 1-10` + `viewer/src/js/modules/qr.js` | **Phase A ✅** |
-| Read-aloud + highlighting | `read_aloud: true` | Web Speech API (lazy module) | Phase B (planned) |
-| Dyslexia-friendly text view | `text_view: true` | Plain resizable reader view | Phase B (planned) |
-| OCR for scanned PDFs | `ocr: true` | `flipbook build --ocr` (Tesseract) | Phase B (planned) |
+| Read-aloud + highlighting | `read_aloud: true` | Web Speech API (`viewer/src/js/modules/read-aloud.js`, key `A`) | **Phase B ✅** |
+| Dyslexia-friendly text view | `text_view: true` | Plain resizable reader view (`viewer/src/js/modules/text-view.js`, key `R`) | **Phase B ✅** |
+| OCR for scanned PDFs | `ocr: true` | `flipbook build --ocr [--ocr-lang eng]` (Tesseract) | **Phase B ✅** |
 | Zero-upload browser maker | — | `/make/` (PDF.js + fflate) | Phase C (planned) |
 | 3D library | — | `/library/` (three.js + 2D fallback) | Phase D (planned) |
 | Live data page overlays | `overlays: [...]` | `flipbook add-overlay` + Chart/Table/Globe | Phase E (planned) |
@@ -175,6 +175,7 @@ flipbook qr demo-book --pages 1-6 --format both
 | `tqdm` | `4.70.2` | MPL-2.0 / MIT | CLI progress bar |
 | `jsonschema` | `4.26.0` | MIT | Manifest schema validation |
 | `qrcode` | `8.3.1` | BSD-3-Clause | Phase A2 CLI PNG/SVG QR generation |
+| `pytesseract` | `0.3.13` | Apache-2.0 | Phase B3 opt-in OCR wrapper (requires local Tesseract binary) |
 | `page-flip` (npm) | `2.0.7` | MIT | Realistic page flip engine |
 | `tailwindcss` (npm) | `4.1.11` | MIT | Compiled static CSS |
 | `qrcode-generator` (npm) | `2.0.4` | MIT | Phase A2 lazy client-side SVG/PNG QR codes |

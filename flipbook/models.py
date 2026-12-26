@@ -79,9 +79,13 @@ class SearchEntry:
 
     page: int
     text: str
+    source: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {"page": self.page, "text": self.text}
+        payload: dict[str, Any] = {"page": self.page, "text": self.text}
+        if self.source:
+            payload["source"] = self.source
+        return payload
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,6 +160,9 @@ class BuildConfig:
     show_progress: bool = True
     branding: Branding = field(default_factory=Branding)
     features: dict[str, Any] | None = None
+    ocr: bool = False
+    ocr_lang: str = "eng"
+    ocr_min_chars: int = 10
     max_file_size_bytes: int = 500 * 1024 * 1024
 
     def fingerprint(self, source_sha256: str, source_size: int, page_count: int) -> dict[str, Any]:
@@ -171,6 +178,8 @@ class BuildConfig:
             "thumb_quality": self.thumb_quality,
             "target_kb": self.target_kb,
             "min_quality": self.min_quality,
+            "ocr": self.ocr,
+            "ocr_lang": self.ocr_lang if self.ocr else None,
         }
 
 

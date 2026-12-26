@@ -33,6 +33,7 @@ from flipbook.models import (
     PageSize,
     SearchEntry,
 )
+from flipbook.ocr import ensure_tesseract_available, run_ocr, should_ocr_page
 from flipbook.slug import resolve_unique_slug, slugify
 from flipbook.validation import (
     ensure_within_directory,
@@ -172,6 +173,8 @@ def build_book(
     )
 
     backend = get_backend(config.backend)
+    if config.ocr:
+        ensure_tesseract_available()
     source_size = input_path.stat().st_size
     source_sha256 = compute_file_sha256(input_path)
     title = (config.title or "").strip() or input_path.stem.strip() or "Untitled Book"
@@ -262,6 +265,7 @@ def build_book(
                     continue
 
                 image = doc.render_page(index, config.scale)
+                text_source: str | None = None
                 try:
                     w, h = image.size
                     page_bytes = encode_webp(
@@ -275,19 +279,24 @@ def build_book(
                         thumb_bytes = encode_webp(thumb, quality=config.thumb_quality)
                     finally:
                         thumb.close()
+
+                    text = doc.extract_text(index)
+                    if config.ocr and should_ocr_page(text, min_chars=config.ocr_min_chars):
+                        text = run_ocr(image, lang=config.ocr_lang)
+                        text_source = "ocr"
                 finally:
                     image.close()
 
                 atomic_write_bytes(page_path, page_bytes)
                 atomic_write_bytes(thumb_path, thumb_bytes)
 
-                text = doc.extract_text(index)
                 links = [link.to_dict() for link in doc.extract_links(index)]
                 page_records[key] = {
                     "page": page_num,
                     "w": w,
                     "h": h,
                     "text": text,
+                    "source": text_source,
                     "links": links,
                 }
                 _save_build_state(state_path, state)
@@ -307,7 +316,13 @@ def build_book(
     for page_num in range(1, page_count + 1):
         rec = page_records[str(page_num)]
         page_sizes.append(PageSize(page=page_num, w=int(rec["w"]), h=int(rec["h"])))
-        search_entries.append(SearchEntry(page=page_num, text=str(rec["text"])))
+        search_entries.append(
+            SearchEntry(
+                page=page_num,
+                text=str(rec["text"]),
+                source=rec.get("source"),
+            )
+        )
         for raw_link in rec["links"]:
             rect_list = raw_link["rect"]
             all_links.append(

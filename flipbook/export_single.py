@@ -111,7 +111,22 @@ def _inline_qr_bundle(viewer_dir: Path) -> str:
     )
 
 
-def _bundle_viewer_js(viewer_dir: Path, *, include_qr: bool) -> str:
+def _inline_optional_class_module(viewer_dir: Path, filename: str, global_name: str, export_symbol: str) -> str:
+    """Wrap an optional ES module file into a classic-script global for single-file export."""
+    path = viewer_dir / "src" / "js" / "modules" / filename
+    if not path.is_file():
+        return ""
+    src = _strip_esm_syntax(path.read_text(encoding="utf-8"))
+    return f"(function(){{\n{src}\nwindow.{global_name} = {{ {export_symbol} }};\n}})();\n"
+
+
+def _bundle_viewer_js(
+    viewer_dir: Path,
+    *,
+    include_qr: bool,
+    include_read_aloud: bool = False,
+    include_text_view: bool = False,
+) -> str:
     """Concatenate viewer ES modules in dependency order inside one `file://`-safe IIFE."""
     order = [
         "audio.js",
@@ -128,6 +143,24 @@ def _bundle_viewer_js(viewer_dir: Path, *, include_qr: bool) -> str:
         qr_bundle = _inline_qr_bundle(viewer_dir)
         if qr_bundle:
             chunks.append(qr_bundle)
+    if include_read_aloud:
+        ra_bundle = _inline_optional_class_module(
+            viewer_dir,
+            "read-aloud.js",
+            "__FLIPBOOK_READ_ALOUD_MODULE__",
+            "ReadAloudController",
+        )
+        if ra_bundle:
+            chunks.append(ra_bundle)
+    if include_text_view:
+        tv_bundle = _inline_optional_class_module(
+            viewer_dir,
+            "text-view.js",
+            "__FLIPBOOK_TEXT_VIEW_MODULE__",
+            "TextViewController",
+        )
+        if tv_bundle:
+            chunks.append(tv_bundle)
 
     js_dir = viewer_dir / "src" / "js"
     app_parts: list[str] = ["(function(){\n'use strict';\n"]
@@ -228,11 +261,18 @@ def export_single_file(
     }
 
     include_qr = bool(features.get("qr"))
+    include_read_aloud = bool(features.get("read_aloud"))
+    include_text_view = bool(features.get("text_view"))
     css_inline = css_path.read_text(encoding="utf-8")
     pageflip_inline = _SCRIPT_CLOSE_RE.sub("<\\/script", pageflip_path.read_text(encoding="utf-8"))
     js_bundle = _SCRIPT_CLOSE_RE.sub(
         "<\\/script",
-        _bundle_viewer_js(resolved_viewer, include_qr=include_qr),
+        _bundle_viewer_js(
+            resolved_viewer,
+            include_qr=include_qr,
+            include_read_aloud=include_read_aloud,
+            include_text_view=include_text_view,
+        ),
     )
 
     html = html_template_path.read_text(encoding="utf-8")

@@ -27,8 +27,19 @@ export class BookSearchIndex {
     this.entries = entries.map((entry) => ({
       page: Number(entry.page),
       text: String(entry.text || ""),
+      source: entry.source || null,
       norm: normalize(entry.text || ""),
     }));
+  }
+
+  getEntriesForPages(pageNumbers) {
+    const byPage = new Map(this.entries.map((e) => [e.page, e]));
+    return pageNumbers.map((p) => {
+      const hit = byPage.get(p);
+      return hit
+        ? { page: hit.page, text: hit.text, source: hit.source }
+        : { page: p, text: "", source: null };
+    });
   }
 
   getTextForPages(pageNumbers) {

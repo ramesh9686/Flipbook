@@ -90,6 +90,19 @@
             </svg>
           </button>
 
+          <button id="btn-read-aloud" type="button" class="icon-btn" aria-label="Read aloud" aria-expanded="false" title="Read aloud (A)" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14" />
+            </svg>
+          </button>
+
+          <button id="btn-text-view" type="button" class="icon-btn" aria-label="Accessible text reading view" aria-expanded="false" title="Text reading view (R)" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6h16M4 11h16M4 16h10M4 20h12" />
+            </svg>
+          </button>
+
           <button id="btn-copy-text" type="button" class="icon-btn hidden md:inline-flex" aria-label="Copy text from current page" title="Select / Copy text (S)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" />
@@ -579,6 +592,12 @@
         </div>
       </div>
     </div>
+
+    <!-- Optional Phase B1 Read-Aloud Bar (hidden unless features.read_aloud === true) -->
+    <div id="read-aloud-bar" class="ra-bar" hidden></div>
+
+    <!-- Optional Phase B2 Accessible Text View Overlay (hidden unless features.text_view === true) -->
+    <div id="text-view-overlay" class="tv-overlay" hidden></div>
 
     <!-- Dedicated Print Container -->
     <div id="print-root" class="print-root" aria-hidden="true"></div>

@@ -127,6 +127,27 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Mark single_file feature flag in manifest.features.",
     )
+    build_cmd.add_argument(
+        "--enable-read-aloud",
+        action="store_true",
+        help="Enable optional Web Speech API Read-Aloud module in manifest.features.",
+    )
+    build_cmd.add_argument(
+        "--enable-text-view",
+        action="store_true",
+        help="Enable optional dyslexia-friendly Text View module in manifest.features.",
+    )
+    build_cmd.add_argument(
+        "--ocr",
+        action="store_true",
+        help="Run Tesseract OCR on pages with no text layer (stores source='ocr' in search.json).",
+    )
+    build_cmd.add_argument(
+        "--ocr-lang",
+        type=str,
+        default="eng",
+        help="Tesseract language code for --ocr (default: eng).",
+    )
 
     # `flipbook export-single`
     export_cmd = subparsers.add_parser(
@@ -248,6 +269,12 @@ def _cmd_build(args: argparse.Namespace) -> int:
         features["pwa"] = True
     if args.enable_single_file:
         features["single_file"] = True
+    if args.enable_read_aloud:
+        features["read_aloud"] = True
+    if args.enable_text_view:
+        features["text_view"] = True
+    if args.ocr:
+        features["ocr"] = True
 
     config = BuildConfig(
         input_path=args.input,
@@ -270,6 +297,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
             accent_color=args.accent_color,
         ),
         features=features or None,
+        ocr=args.ocr,
+        ocr_lang=args.ocr_lang,
     )
 
     result = build_book(config)

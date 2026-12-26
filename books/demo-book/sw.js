@@ -1,5 +1,5 @@
 /* Auto-generated offline Service Worker for flipbook 'demo-book' */
-const CACHE_NAME = "flipbook-demo-book-74ea2ce159";
+const CACHE_NAME = "flipbook-demo-book-04222d2428";
 const PRECACHE_URLS = [
   "./manifest.json",
   "./search.json",

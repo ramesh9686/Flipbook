@@ -120,6 +120,10 @@ class FlipbookApp {
       btnBookmark: document.getElementById("btn-bookmark"),
       btnSearch: document.getElementById("btn-search"),
       btnGrid: document.getElementById("btn-grid"),
+      btnReadAloud: document.getElementById("btn-read-aloud"),
+      btnTextView: document.getElementById("btn-text-view"),
+      readAloudBar: document.getElementById("read-aloud-bar"),
+      textViewOverlay: document.getElementById("text-view-overlay"),
       btnCopyText: document.getElementById("btn-copy-text"),
       btnDownload: document.getElementById("btn-download"),
       btnPrint: document.getElementById("btn-print"),
@@ -188,6 +192,8 @@ class FlipbookApp {
     this.lazyLoader = null;
     this.searchIndex = null;
     this.searchLoaded = false;
+    this.readAloud = null;
+    this.textView = null;
     this.bookmarks = null;
     this.pageElements = new Map();
     this.currentPage = 1;
@@ -262,6 +268,10 @@ class FlipbookApp {
           .then((mod) => mod.registerBookPwa({ bookUrl: this.config.bookUrl }))
           .catch(() => {});
       }
+
+      // Optional B1/B2 accessibility controls: show ONLY when enabled in manifest.features
+      this.el.btnReadAloud.hidden = this.manifest.features?.read_aloud !== true;
+      this.el.btnTextView.hidden = this.manifest.features?.text_view !== true;
     } catch (err) {
       this.el.loading.hidden = true;
       this.el.error.hidden = false;
@@ -749,6 +759,9 @@ class FlipbookApp {
     updateActiveToc(this.el.tocContainer, clamped);
     updateActiveThumbnail(this.el.thumbStrip, visible);
     this._refreshBookmarksUI();
+    if (this.textView && !this.el.textViewOverlay.hidden) {
+      this.textView.update(visible);
+    }
 
     if (updateHash) {
       const targetHash = `#page=${clamped}`;
@@ -1099,6 +1112,62 @@ class FlipbookApp {
     showToast(added ? `Bookmarked page ${this.currentPage}` : `Removed bookmark`);
   }
 
+  async _openReadAloud() {
+    if (this.manifest?.features?.read_aloud !== true) return;
+    await this._ensureSearchLoaded();
+    if (!this.readAloud) {
+      const mod = window.__FLIPBOOK_READ_ALOUD_MODULE__
+        ? window.__FLIPBOOK_READ_ALOUD_MODULE__
+        : await import("./modules/read-aloud.js");
+      this.readAloud = new mod.ReadAloudController({
+        barEl: this.el.readAloudBar,
+        getPageText: async (pageNum) => {
+          await this._ensureSearchLoaded();
+          if (!this.searchIndex) return "";
+          return this.searchIndex.getEntriesForPages([pageNum])[0]?.text || "";
+        },
+        onTurnNext: () => {
+          const visible = this._getVisiblePages(this.currentPage);
+          const next = visible[visible.length - 1] + 1;
+          if (next > this.manifest.page_count) return null;
+          this.goToPage(next);
+          return next;
+        },
+        onStatus: (msg) => showToast(msg),
+      });
+    }
+    this.el.btnReadAloud.setAttribute("aria-expanded", "true");
+    this.readAloud.open(this.currentPage);
+  }
+
+  async _openTextView() {
+    if (this.manifest?.features?.text_view !== true) return;
+    await this._ensureSearchLoaded();
+    if (!this.textView) {
+      const mod = window.__FLIPBOOK_TEXT_VIEW_MODULE__
+        ? window.__FLIPBOOK_TEXT_VIEW_MODULE__
+        : await import("./modules/text-view.js");
+      this.textView = new mod.TextViewController({
+        overlayEl: this.el.textViewOverlay,
+        getEntriesForPages: async (pages) => {
+          await this._ensureSearchLoaded();
+          return this.searchIndex
+            ? this.searchIndex.getEntriesForPages(pages)
+            : pages.map((p) => ({ page: p, text: "", source: null }));
+        },
+        onNavigate: (dir) => {
+          if (dir > 0) this.nextPage();
+          else this.prevPage();
+        },
+        onClose: () => {
+          this.el.btnTextView.setAttribute("aria-expanded", "false");
+        },
+      });
+    }
+    this.el.btnTextView.setAttribute("aria-expanded", "true");
+    this.textView.open(this._getVisiblePages(this.currentPage), this.manifest.page_count);
+  }
+
   _bindGlobalControls() {
     // Theme toggle stays synced with Customize preset state
     this.el.btnTheme.addEventListener("click", () => {
@@ -1164,6 +1233,18 @@ class FlipbookApp {
       else this.closeOverlays();
     });
     this.el.btnGrid.addEventListener("click", () => this.openOverlay("modal-grid"));
+    this.el.btnReadAloud.addEventListener("click", () => {
+      if (this.el.readAloudBar.hidden) this._openReadAloud();
+      else {
+        this.readAloud?.stop();
+        this.el.readAloudBar.hidden = true;
+        this.el.btnReadAloud.setAttribute("aria-expanded", "false");
+      }
+    });
+    this.el.btnTextView.addEventListener("click", () => {
+      if (this.el.textViewOverlay.hidden) this._openTextView();
+      else this.textView?.close();
+    });
     this.el.btnCopyText.addEventListener("click", () => this.openOverlay("modal-text"));
     this.el.btnCopyPageText.addEventListener("click", async () => {
       if (await copyToClipboard(this.el.pageTextArea.value)) showToast("Page text copied!");
@@ -1220,6 +1301,10 @@ class FlipbookApp {
       const inInput = targetTag === "input" || targetTag === "textarea";
 
       if (e.key === "Escape") {
+        if (this.textView && !this.el.textViewOverlay.hidden) {
+          this.textView.close();
+          return;
+        }
         if (document.body.classList.contains("is-zen")) {
           this._toggleZen();
           return;
@@ -1293,6 +1378,14 @@ class FlipbookApp {
         case "s":
         case "S":
           this.openOverlay("modal-text");
+          break;
+        case "a":
+        case "A":
+          if (this.manifest?.features?.read_aloud === true) this._openReadAloud();
+          break;
+        case "r":
+        case "R":
+          if (this.manifest?.features?.text_view === true) this._openTextView();
           break;
         case "h":
         case "H":
