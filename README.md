@@ -181,7 +181,7 @@ flipbook qr demo-book --pages 1-6 --format both
 | `page-flip` (npm) | `2.0.7` | MIT | Realistic page flip engine |
 | `tailwindcss` (npm) | `4.1.11` | MIT | Compiled static CSS |
 | `qrcode-generator` (npm) | `2.0.4` | MIT | Phase A2 lazy client-side SVG/PNG QR codes |
-| `pdfjs-dist` (npm) | `6.5.438` | Apache-2.0 | Phase C `/make/` in-browser PDF rendering & extraction |
+| `pdfjs-dist` (npm) | `4.10.38` | Apache-2.0 | Phase C `/make/` in-browser PDF rendering & extraction |
 | `fflate` (npm) | `0.8.4` | MIT | Phase C `/make/` in-browser ZIP export |
 | `three` (npm) | `0.188.0` | MIT | Phase D `/library/` 3D bookshelf room |
 | `pdfjs-dist` (npm) | `6.5.438` | Apache-2.0 | Phase C client-side PDF rendering, text/TOC/links |
