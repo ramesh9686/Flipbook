@@ -10,6 +10,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from flipbook.backends import list_backends
+from flipbook.diff import diff_books
 from flipbook.exceptions import FlipbookError
 from flipbook.export_single import export_single_file
 from flipbook.index_gen import build_books_index
@@ -158,6 +159,16 @@ def _build_parser() -> argparse.ArgumentParser:
         default="eng",
         help="Tesseract language code for --ocr (default: eng).",
     )
+    build_cmd.add_argument(
+        "--enable-presenter",
+        action="store_true",
+        help="Enable optional Presenter Mode (laser, draw, timer, notes).",
+    )
+    build_cmd.add_argument(
+        "--enable-notes",
+        action="store_true",
+        help="Enable optional Reader Notes & highlights (localStorage + JSON import/export).",
+    )
 
     # `flipbook export-single`
     export_cmd = subparsers.add_parser(
@@ -303,6 +314,22 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Optional JSON object string for renderer options (e.g. '{\"chartType\":\"bar\"}').",
     )
 
+    # `flipbook diff`
+    diff_cmd = subparsers.add_parser(
+        "diff",
+        help="Compare two book editions (images + text) and emit diff.json.",
+    )
+    diff_cmd.add_argument("old_slug", type=str, help="Previous edition slug inside --output-root.")
+    diff_cmd.add_argument("new_slug", type=str, help="New edition slug inside --output-root.")
+    diff_cmd.add_argument("--output-root", type=Path, default=Path("books"))
+    diff_cmd.add_argument("--out", type=Path, default=None, help="Output diff.json path.")
+    diff_cmd.add_argument(
+        "--threshold",
+        type=float,
+        default=0.25,
+        help="Image pixel diff %% threshold to mark a page changed (default: 0.25).",
+    )
+
     # `flipbook backends`
     subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
 
@@ -339,6 +366,10 @@ def _cmd_build(args: argparse.Namespace) -> int:
         features["text_view"] = True
     if args.ocr:
         features["ocr"] = True
+    if args.enable_presenter:
+        features["presenter_mode"] = True
+    if args.enable_notes:
+        features["reader_notes"] = True
 
     config = BuildConfig(
         input_path=args.input,
@@ -498,6 +529,21 @@ def _cmd_add_overlay(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_diff(args: argparse.Namespace) -> int:
+    result = diff_books(
+        args.output_root / args.old_slug,
+        args.output_root / args.new_slug,
+        output_path=args.out,
+        image_threshold_pct=args.threshold,
+    )
+    print(
+        f"Diffed '{result.old_slug}' -> '{result.new_slug}': "
+        f"{len(result.changed_pages)} changed, {len(result.added_pages)} added, "
+        f"{len(result.removed_pages)} removed -> {result.output_path}"
+    )
+    return 0
+
+
 def _cmd_backends() -> int:
     for name, licence in list_backends().items():
         print(f"{name:12s} {licence}")
@@ -581,6 +627,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_index(args)
         if args.command == "add-overlay":
             return _cmd_add_overlay(args)
+        if args.command == "diff":
+            return _cmd_diff(args)
         if args.command == "backends":
             return _cmd_backends()
         if args.command == "validate":

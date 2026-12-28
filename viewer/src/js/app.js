@@ -122,8 +122,17 @@ class FlipbookApp {
       btnGrid: document.getElementById("btn-grid"),
       btnReadAloud: document.getElementById("btn-read-aloud"),
       btnTextView: document.getElementById("btn-text-view"),
+      btnDiff: document.getElementById("btn-diff"),
+      btnPresenter: document.getElementById("btn-presenter"),
+      btnNotes: document.getElementById("btn-notes"),
       readAloudBar: document.getElementById("read-aloud-bar"),
       textViewOverlay: document.getElementById("text-view-overlay"),
+      drawerDiff: document.getElementById("drawer-diff"),
+      diffContainer: document.getElementById("diff-container"),
+      presenterBar: document.getElementById("presenter-bar"),
+      drawerNotes: document.getElementById("drawer-notes"),
+      notesContainer: document.getElementById("notes-container"),
+      stageMain: document.getElementById("stage-main"),
       btnCopyText: document.getElementById("btn-copy-text"),
       btnDownload: document.getElementById("btn-download"),
       btnPrint: document.getElementById("btn-print"),
@@ -194,6 +203,8 @@ class FlipbookApp {
     this.searchLoaded = false;
     this.readAloud = null;
     this.textView = null;
+    this.presenter = null;
+    this.readerNotes = null;
     this.bookmarks = null;
     this.pageElements = new Map();
     this.currentPage = 1;
@@ -295,6 +306,11 @@ class FlipbookApp {
       // Optional B1/B2 accessibility controls: show ONLY when enabled in manifest.features
       this.el.btnReadAloud.hidden = this.manifest.features?.read_aloud !== true;
       this.el.btnTextView.hidden = this.manifest.features?.text_view !== true;
+
+      // Optional F1/F2/F3 controls: show ONLY when enabled in manifest.features
+      this.el.btnDiff.hidden = this.manifest.features?.edition_diff !== true;
+      this.el.btnPresenter.hidden = this.manifest.features?.presenter_mode !== true;
+      this.el.btnNotes.hidden = this.manifest.features?.reader_notes !== true;
 
       // Optional E1/E2 live data overlays: lazy-load ONLY when declared in manifest.features.overlays
       const overlays = this.manifest.features?.overlays;
@@ -799,6 +815,9 @@ class FlipbookApp {
     if (this.textView && !this.el.textViewOverlay.hidden) {
       this.textView.update(visible);
     }
+    if (this.presenter && !this.el.presenterBar.hidden) {
+      this.presenter.syncPage(clamped);
+    }
 
     if (updateHash) {
       const targetHash = `#page=${clamped}`;
@@ -1019,6 +1038,8 @@ class FlipbookApp {
       this.el.drawerToc,
       this.el.drawerSearch,
       this.el.drawerSettings,
+      this.el.drawerDiff,
+      this.el.drawerNotes,
       this.el.modalGrid,
       this.el.modalText,
       this.el.modalShortcuts,
@@ -1030,6 +1051,8 @@ class FlipbookApp {
     this.el.btnToc.setAttribute("aria-expanded", "false");
     this.el.btnSearch.setAttribute("aria-expanded", "false");
     this.el.btnSettings.setAttribute("aria-expanded", "false");
+    this.el.btnDiff.setAttribute("aria-expanded", "false");
+    this.el.btnNotes.setAttribute("aria-expanded", "false");
   }
 
   _updateShareFields() {
@@ -1205,6 +1228,59 @@ class FlipbookApp {
     this.textView.open(this._getVisiblePages(this.currentPage), this.manifest.page_count);
   }
 
+  async _openDiff() {
+    if (this.manifest?.features?.edition_diff !== true) return;
+    this.openOverlay("drawer-diff");
+    this.el.btnDiff.setAttribute("aria-expanded", "true");
+    this.el.diffContainer.innerHTML = '<p class="drawer-empty">Loading edition diff…</p>';
+    try {
+      const mod = await import("./modules/edition-diff.js");
+      const diffData = await mod.loadEditionDiff({ bookUrl: this.config.bookUrl, embedded: this.embedded });
+      mod.renderDiffDrawer(this.el.diffContainer, diffData, (page) => {
+        this.goToPage(page);
+        this.closeOverlays();
+      });
+    } catch (err) {
+      this.el.diffContainer.innerHTML = `<p class="drawer-empty">Could not load diff.json (${err instanceof Error ? err.message : err}).</p>`;
+    }
+  }
+
+  async _togglePresenter() {
+    if (this.manifest?.features?.presenter_mode !== true) return;
+    if (!this.presenter) {
+      const mod = await import("./modules/presenter.js");
+      this.presenter = new mod.PresenterController({
+        barEl: this.el.presenterBar,
+        stageEl: this.el.stageMain,
+        slug: this.config.slug,
+        getPage: () => this.currentPage,
+      });
+    }
+    if (this.el.presenterBar.hidden) {
+      this.presenter.open();
+      this.el.btnPresenter.setAttribute("aria-expanded", "true");
+    } else {
+      this.presenter.close();
+      this.el.btnPresenter.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  async _openNotes() {
+    if (this.manifest?.features?.reader_notes !== true) return;
+    this.openOverlay("drawer-notes");
+    this.el.btnNotes.setAttribute("aria-expanded", "true");
+    const mod = await import("./modules/reader-notes.js");
+    if (!this.readerNotes) this.readerNotes = new mod.ReaderNotesStore(this.config.slug);
+    mod.renderReaderNotesPanel(this.el.notesContainer, this.readerNotes, {
+      getCurrentPage: () => this.currentPage,
+      onJumpPage: (page) => {
+        this.goToPage(page);
+        this.closeOverlays();
+      },
+      onToast: (msg) => showToast(msg),
+    });
+  }
+
   _bindGlobalControls() {
     // Theme toggle stays synced with Customize preset state
     this.el.btnTheme.addEventListener("click", () => {
@@ -1281,6 +1357,15 @@ class FlipbookApp {
     this.el.btnTextView.addEventListener("click", () => {
       if (this.el.textViewOverlay.hidden) this._openTextView();
       else this.textView?.close();
+    });
+    this.el.btnDiff.addEventListener("click", () => {
+      if (this.el.drawerDiff.hidden) this._openDiff();
+      else this.closeOverlays();
+    });
+    this.el.btnPresenter.addEventListener("click", () => this._togglePresenter());
+    this.el.btnNotes.addEventListener("click", () => {
+      if (this.el.drawerNotes.hidden) this._openNotes();
+      else this.closeOverlays();
     });
     this.el.btnCopyText.addEventListener("click", () => this.openOverlay("modal-text"));
     this.el.btnCopyPageText.addEventListener("click", async () => {
@@ -1423,6 +1508,18 @@ class FlipbookApp {
         case "r":
         case "R":
           if (this.manifest?.features?.text_view === true) this._openTextView();
+          break;
+        case "d":
+        case "D":
+          if (this.manifest?.features?.edition_diff === true) this._openDiff();
+          break;
+        case "p":
+        case "P":
+          if (this.manifest?.features?.presenter_mode === true) this._togglePresenter();
+          break;
+        case "n":
+        case "N":
+          if (this.manifest?.features?.reader_notes === true) this._openNotes();
           break;
         case "h":
         case "H":

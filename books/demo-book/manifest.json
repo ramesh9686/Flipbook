@@ -147,6 +147,9 @@
           0.52
         ]
       }
-    ]
+    ],
+    "presenter_mode": true,
+    "reader_notes": true,
+    "edition_diff": true
   }
 }

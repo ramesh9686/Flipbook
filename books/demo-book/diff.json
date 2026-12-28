@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "generated": "2026-12-28T07:43:29.041341Z",
+  "old_slug": "sample-book",
+  "new_slug": "demo-book",
+  "old_page_count": 6,
+  "new_page_count": 6,
+  "changed_count": 0,
+  "added_count": 0,
+  "removed_count": 0,
+  "pages": [
+    {
+      "page": 1,
+      "status": "unchanged",
+      "image_diff_pct": 0.0,
+      "text_similarity": 1.0,
+      "text_changes": []
+    },
+    {
+      "page": 2,
+      "status": "unchanged",
+      "image_diff_pct": 0.0,
+      "text_similarity": 1.0,
+      "text_changes": []
+    },
+    {
+      "page": 3,
+      "status": "unchanged",
+      "image_diff_pct": 0.0,
+      "text_similarity": 1.0,
+      "text_changes": []
+    },
+    {
+      "page": 4,
+      "status": "unchanged",
+      "image_diff_pct": 0.0,
+      "text_similarity": 1.0,
+      "text_changes": []
+    },
+    {
+      "page": 5,
+      "status": "unchanged",
+      "image_diff_pct": 0.0,
+      "text_similarity": 1.0,
+      "text_changes": []
+    },
+    {
+      "page": 6,
+      "status": "unchanged",
+      "image_diff_pct": 0.0,
+      "text_similarity": 1.0,
+      "text_changes": []
+    }
+  ]
+}

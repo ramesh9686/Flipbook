@@ -137,6 +137,12 @@ flipbook/
 - Data lives under `books/<slug>/data/*.json` and is fetched with cache-busting `?v=<timestamp>` (`cache: "no-store"`) so updating JSON refreshes live with zero rebuild. Errors gracefully leave the static page beneath intact.
 - Single-file HTML exports inline referenced `data/*.json` + `overlays.js` for full offline use.
 
+## Optional Feature Modules (Phase F Implemented)
+
+- **F1 Edition Diff** (`flipbook/diff.py`, CLI `flipbook diff <old> <new>`, viewer lazy module `viewer/src/js/modules/edition-diff.js`, flag `edition_diff: true`): compares page images (Pillow + NumPy mean RGB delta) and text (`difflib`), emits `diff.json`, and displays a "What Changed" drawer (`D`).
+- **F2 Presenter Mode** (`viewer/src/js/modules/presenter.js`, flag `presenter_mode: true`, key `P`): laser pointer, freehand drawing canvas, elapsed timer, and local speaker notes (PPTX note import planned with PPTX phase).
+- **F3 Reader Notes & Highlights** (`viewer/src/js/modules/reader-notes.js`, flag `reader_notes: true`, key `N`): color-tagged per-page notes stored in `localStorage` with JSON export/import.
+
 ## Future Phases (Boundaries)
 
 - **Phase 2 (`viewer/`)**: Static StPageFlip + Tailwind viewer reading `manifest.json`.

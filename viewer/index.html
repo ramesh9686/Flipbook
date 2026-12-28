@@ -103,6 +103,26 @@
             </svg>
           </button>
 
+          <button id="btn-diff" type="button" class="icon-btn" aria-label="What changed between editions" aria-expanded="false" aria-controls="drawer-diff" title="Edition diff (D)" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18M4 7h4M4 12h4M16 12h4M16 17h4" />
+            </svg>
+          </button>
+
+          <button id="btn-presenter" type="button" class="icon-btn" aria-label="Presenter mode" aria-expanded="false" title="Presenter mode (P)" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="12" rx="2" />
+              <path d="m8 20 4-4 4 4" />
+            </svg>
+          </button>
+
+          <button id="btn-notes" type="button" class="icon-btn" aria-label="Reader notes and highlights" aria-expanded="false" aria-controls="drawer-notes" title="Reader notes (N)" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+              <path d="M14 3v6h6M8 13h8M8 17h5" />
+            </svg>
+          </button>
+
           <button id="btn-copy-text" type="button" class="icon-btn hidden md:inline-flex" aria-label="Copy text from current page" title="Select / Copy text (S)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" />
@@ -598,6 +618,35 @@
 
     <!-- Optional Phase B2 Accessible Text View Overlay (hidden unless features.text_view === true) -->
     <div id="text-view-overlay" class="tv-overlay" hidden></div>
+
+    <!-- Optional Phase F1 Edition Diff Drawer -->
+    <aside id="drawer-diff" class="drawer drawer-right" aria-label="Edition diff" hidden>
+      <div class="drawer-header">
+        <h2 class="drawer-title">What Changed</h2>
+        <button type="button" class="icon-btn drawer-close" data-close="drawer-diff" aria-label="Close diff panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="diff-container" class="drawer-body"></div>
+    </aside>
+
+    <!-- Optional Phase F2 Presenter Mode Floating Bar -->
+    <div id="presenter-bar" class="presenter-bar" hidden></div>
+
+    <!-- Optional Phase F3 Reader Notes Drawer -->
+    <aside id="drawer-notes" class="drawer drawer-right" aria-label="Reader notes and highlights" hidden>
+      <div class="drawer-header">
+        <h2 class="drawer-title">Notes &amp; Highlights</h2>
+        <button type="button" class="icon-btn drawer-close" data-close="drawer-notes" aria-label="Close notes panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="notes-container" class="drawer-body"></div>
+    </aside>
 
     <!-- Dedicated Print Container -->
     <div id="print-root" class="print-root" aria-hidden="true"></div>

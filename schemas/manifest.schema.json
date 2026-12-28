@@ -164,6 +164,7 @@
           }
         },
         "edition_diff": { "type": "boolean" },
+        "presenter_mode": { "type": "boolean" },
         "reader_notes": { "type": "boolean" }
       }
     }

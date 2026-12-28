@@ -2047,3 +2047,144 @@ body.is-reading-aloud .book-shell {
 .lo-table tbody tr:nth-child(even) td {
   background: #f8fafc;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Optional Phase F: Edition Diff, Presenter Mode, and Reader Notes           */
+/* -------------------------------------------------------------------------- */
+#btn-diff[hidden],
+#btn-presenter[hidden],
+#btn-notes[hidden],
+#presenter-bar[hidden],
+#drawer-diff[hidden],
+#drawer-notes[hidden] {
+  display: none !important;
+}
+
+.diff-summary {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--glass-highlight);
+  border: 1px solid var(--glass-border);
+  margin-bottom: 10px;
+}
+.diff-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-highlight);
+  color: inherit;
+  cursor: pointer;
+}
+.diff-card:disabled { opacity: 0.6; cursor: not-allowed; }
+.diff-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; }
+.diff-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 9999px;
+}
+.diff-badge-changed { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+.diff-badge-added { background: rgba(16, 185, 129, 0.22); color: #34d399; }
+.diff-badge-removed { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+.diff-stats { font-size: 0.74rem; color: var(--text-muted); }
+.diff-snippets {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.7rem;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.diff-add { color: #34d399; }
+.diff-del { color: #f87171; }
+
+/* Presenter Mode */
+.presenter-bar {
+  position: fixed;
+  bottom: calc(var(--dock-h) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 44;
+  width: min(680px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.65);
+}
+.presenter-inner { display: flex; flex-direction: column; gap: 8px; }
+.presenter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.presenter-timer {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 52px;
+}
+.presenter-color { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.presenter-notes { display: flex; flex-direction: column; gap: 4px; }
+.presenter-laser {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ef4444;
+  box-shadow: 0 0 14px 6px rgba(239, 68, 68, 0.72);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 40;
+}
+.presenter-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 38;
+  cursor: crosshair;
+}
+
+/* Reader Notes */
+.rnotes-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.rnotes-colors { display: flex; gap: 8px; }
+.rnotes-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.rnotes-dot.is-active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.rnotes-io { display: flex; gap: 8px; margin-bottom: 12px; }
+.rnotes-io button { flex: 1; }
+.rnotes-list { display: flex; flex-direction: column; gap: 8px; }
+.rnotes-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-highlight);
+}
+.rnotes-jump {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+.rnotes-jump strong { font-size: 0.76rem; color: var(--accent); }
+.rnotes-jump span { font-size: 0.8rem; color: var(--text-primary); white-space: pre-wrap; }

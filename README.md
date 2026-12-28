@@ -147,7 +147,9 @@ Every advanced feature is opt-in under `manifest.features` and lazy-loaded only 
 | Zero-upload browser maker | — | `/make/` (PDF.js Web Worker + `fflate` ZIP + IndexedDB preview) | **Phase C ✅** |
 | 3D library | — | `/library/` (three.js + 2D fallback + `flipbook index`) | **Phase D ✅** |
 | Live data page overlays | `overlays: [...]` | `flipbook add-overlay` + `viewer/src/js/modules/overlays.js` (SVG Chart / Table / Globe) | **Phase E ✅** |
-| Edition diff / Notes | `edition_diff`, `reader_notes` | `flipbook diff` / localStorage | Phase F (optional) |
+| Edition diff | `edition_diff: true` | `flipbook diff <old> <new>` + `edition-diff.js` (key `D`) | **Phase F ✅** |
+| Presenter mode | `presenter_mode: true` | `presenter.js` (laser, draw, timer, notes; key `P`) | **Phase F ✅** |
+| Reader notes & highlights | `reader_notes: true` | `reader-notes.js` (localStorage + JSON export/import; key `N`) | **Phase F ✅** |
 
 ### Phase A Usage Examples
 
