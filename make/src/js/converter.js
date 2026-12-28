@@ -15,7 +15,10 @@ let pdfjsPromise = null;
 async function getPdfJs() {
   if (!pdfjsPromise) {
     pdfjsPromise = import("../../vendor/pdf.min.mjs").then((lib) => {
-      lib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
+      lib.GlobalWorkerOptions.workerSrc = new URL(
+        "../../vendor/pdf.worker.min.mjs",
+        import.meta.url
+      ).href;
       return lib;
     });
   }
@@ -244,10 +247,14 @@ export async function inspectPdfPageCount(file) {
   const pdfjs = await getPdfJs();
   const buf = new Uint8Array(await file.arrayBuffer());
   const task = pdfjs.getDocument({ data: buf });
-  const pdf = await task.promise;
-  const count = pdf.numPages;
-  await pdf.destroy();
-  return count;
+  try {
+    const pdf = await task.promise;
+    return pdf.numPages;
+  } finally {
+    if (typeof task.destroy === "function") {
+      await task.destroy();
+    }
+  }
 }
 
 export async function convertPdfInBrowser({
@@ -375,7 +382,9 @@ export async function convertPdfInBrowser({
       digits,
     };
   } finally {
-    await pdf.destroy();
+    if (typeof loadingTask.destroy === "function") {
+      await loadingTask.destroy();
+    }
   }
 }
 
