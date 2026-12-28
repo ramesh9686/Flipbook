@@ -110,6 +110,7 @@ class BookManifest:
     branding: Branding = field(default_factory=Branding)
     page_sizes: list[PageSize] | None = None
     features: dict[str, Any] | None = None
+    category: str | None = None
     schema_version: str = SCHEMA_VERSION
 
     def to_dict(self) -> dict[str, Any]:
@@ -136,6 +137,8 @@ class BookManifest:
             payload["page_sizes"] = [size.to_dict() for size in self.page_sizes]
         if self.features:
             payload["features"] = self.features
+        if self.category:
+            payload["category"] = self.category
         return payload
 
 
@@ -160,6 +163,7 @@ class BuildConfig:
     show_progress: bool = True
     branding: Branding = field(default_factory=Branding)
     features: dict[str, Any] | None = None
+    category: str | None = None
     ocr: bool = False
     ocr_lang: str = "eng"
     ocr_min_chars: int = 10

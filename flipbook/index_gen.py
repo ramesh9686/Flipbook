@@ -1,4 +1,4 @@
-"""D1 helper: generate `books/index.json` catalogue for `/library/` and R2 publishing."""
+"""D1 helper: generate `books/index.json` catalogue with categories for `/library/` and R2."""
 
 from __future__ import annotations
 
@@ -11,6 +11,17 @@ from typing import Any
 from flipbook.exceptions import ValidationError
 from flipbook.pipeline import atomic_write_json
 
+_CATEGORY_KEYWORDS: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("catalogue", "catalog", "lookbook", "product"), "Catalogues"),
+    (("report", "annual", "financial", "audit", "analysis"), "Reports"),
+    (("manual", "handbook", "guide", "tutorial", "docs"), "Guides"),
+    (("brochure", "flyer", "leaflet", "pamphlet"), "Brochures"),
+    (("portfolio", "showcase", "case study"), "Portfolios"),
+    (("magazine", "journal", "issue", "digest", "newsletter"), "Magazines"),
+    (("deck", "slides", "presentation", "pitch"), "Presentations"),
+    (("demo", "sample", "edition"), "Guides & Demos"),
+)
+
 
 @dataclass(frozen=True, slots=True)
 class IndexBuildResult:
@@ -19,6 +30,24 @@ class IndexBuildResult:
     index_path: Path
     book_count: int
     slugs: list[str]
+    categories: list[str]
+
+
+def infer_category(manifest: dict[str, Any]) -> str:
+    """Return explicit `manifest.category` or infer a clean human-readable category."""
+    explicit = str(manifest.get("category") or "").strip()
+    if explicit:
+        return explicit
+
+    hay = f"{manifest.get('slug', '')} {manifest.get('title', '')} {manifest.get('source_filename', '')}".lower()
+    for keywords, category in _CATEGORY_KEYWORDS:
+        if any(kw in hay for kw in keywords):
+            return category
+
+    features = manifest.get("features") or {}
+    if features.get("read_aloud") or features.get("qr"):
+        return "Interactive Demos"
+    return "General"
 
 
 def build_books_index(
@@ -26,15 +55,18 @@ def build_books_index(
     *,
     output_path: Path | None = None,
     tags_by_slug: dict[str, list[str]] | None = None,
+    categories_by_slug: dict[str, str] | None = None,
     include_only: set[str] | None = None,
 ) -> IndexBuildResult:
-    """Scan `books_root/*/manifest.json` and write a clean `books/index.json` catalogue."""
+    """Scan `books_root/*/manifest.json` and write `books/index.json` with categories."""
     resolved_root = books_root.expanduser().resolve()
     if not resolved_root.is_dir():
         raise ValidationError(f"Books directory not found: {books_root}")
 
     tags_map = tags_by_slug or {}
+    cat_map = categories_by_slug or {}
     entries: list[dict[str, Any]] = []
+    categories_seen: set[str] = set()
 
     for child in sorted(resolved_root.iterdir()):
         if not child.is_dir() or child.name.startswith("."):
@@ -52,6 +84,9 @@ def build_books_index(
         feature_names = [k for k, v in features.items() if v is True]
 
         cover_thumb = str(manifest.get("cover_thumb") or manifest.get("cover") or "thumbs/001.webp")
+        category = cat_map.get(slug) or infer_category(manifest)
+        categories_seen.add(category)
+
         auto_tags: list[str] = []
         if slug in tags_map:
             auto_tags.extend(tags_map[slug])
@@ -69,6 +104,7 @@ def build_books_index(
             {
                 "slug": slug,
                 "title": str(manifest.get("title") or slug),
+                "category": category,
                 "page_count": int(manifest.get("page_count") or 0),
                 "page_w": int(manifest.get("page_w") or 595),
                 "page_h": int(manifest.get("page_h") or 842),
@@ -81,11 +117,13 @@ def build_books_index(
             }
         )
 
-    entries.sort(key=lambda item: (item["created"], item["title"]), reverse=True)
+    entries.sort(key=lambda item: (item["category"], item["title"]))
+    sorted_categories = sorted(categories_seen)
     payload = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "book_count": len(entries),
+        "categories": sorted_categories,
         "books": entries,
     }
 
@@ -95,4 +133,5 @@ def build_books_index(
         index_path=dest,
         book_count=len(entries),
         slugs=[e["slug"] for e in entries],
+        categories=sorted_categories,
     )

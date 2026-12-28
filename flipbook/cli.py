@@ -34,7 +34,15 @@ def _build_parser() -> argparse.ArgumentParser:
     build_cmd = subparsers.add_parser("build", help="Convert a PDF into a static flipbook folder.")
     build_cmd.add_argument("input", type=Path, help="Path to the input PDF file.")
     build_cmd.add_argument("--slug", type=str, default=None, help="Output folder slug.")
-    build_cmd.add_argument("--title", type=str, default=None, help="Display title for the book.")
+    build_cmd.add_argument(
+        "--title", type=str, default=None, help="Display title for the book."
+    )
+    build_cmd.add_argument(
+        "--category",
+        type=str,
+        default=None,
+        help="Optional shelf category (e.g. Catalogues, Reports, Guides, Brochures).",
+    )
     build_cmd.add_argument(
         "--output",
         type=Path,
@@ -253,6 +261,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional comma-separated slugs to include.",
     )
+    idx_cmd.add_argument(
+        "--categories",
+        type=str,
+        default=None,
+        help="Optional comma-separated overrides like 'sample-book=Guides,demo-book=Interactive Demos'.",
+    )
 
     # `flipbook backends`
     subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
@@ -312,6 +326,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
             accent_color=args.accent_color,
         ),
         features=features or None,
+        category=args.category,
         ocr=args.ocr,
         ocr_lang=args.ocr_lang,
     )
@@ -399,12 +414,22 @@ def _cmd_index(args: argparse.Namespace) -> int:
     include_only = (
         {s.strip() for s in args.only.split(",") if s.strip()} if args.only else None
     )
+    cat_overrides: dict[str, str] = {}
+    if args.categories:
+        for pair in args.categories.split(","):
+            if "=" not in pair:
+                continue
+            k, v = pair.split("=", 1)
+            if k.strip() and v.strip():
+                cat_overrides[k.strip()] = v.strip()
     result = build_books_index(
         args.output_root,
         output_path=args.out,
+        categories_by_slug=cat_overrides or None,
         include_only=include_only,
     )
-    print(f"Indexed {result.book_count} book(s) -> {result.index_path}")
+    cats = ", ".join(result.categories) or "none"
+    print(f"Indexed {result.book_count} book(s) across [{cats}] -> {result.index_path}")
     return 0
 
 

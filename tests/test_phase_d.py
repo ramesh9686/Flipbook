@@ -44,8 +44,19 @@ def test_build_books_index_and_cli(uniform_pdf: Path, tmp_path: Path, capsys) ->
     assert alpha["cover_thumb"] == "alpha-book/thumbs/001.webp"
     assert "accessible" in alpha["tags"]
 
-    assert main(["index", "--output-root", str(books_root)]) == 0
+    assert main(
+        [
+            "index",
+            "--output-root",
+            str(books_root),
+            "--categories",
+            "alpha-book=Guides,beta-book=Reports",
+        ]
+    ) == 0
     assert "Indexed 2 book(s)" in capsys.readouterr().out
+    updated = json.loads((books_root / "index.json").read_text(encoding="utf-8"))
+    assert set(updated["categories"]) == {"Guides", "Reports"}
+    assert next(b for b in updated["books"] if b["slug"] == "beta-book")["category"] == "Reports"
 
 
 def test_library_bundle_has_zero_cdns() -> None:

@@ -1,7 +1,7 @@
 /**
- * `/library/` controller: loads `books/index.json`, supports search/tag filters,
- * 1,000-book instanced demo mode, automatic WebGL/reduced-motion 2D fallback,
- * shelf-wing pagination, and an in-page viewer overlay.
+ * `/library/` controller: loads `books/index.json`, groups & filters by Category,
+ * supports search, 1,000-book instanced demo mode with realistic named categories,
+ * automatic WebGL/reduced-motion 2D fallback, shelf-wing pagination, and reader overlay.
  */
 import { renderGrid2D } from "./grid2d.js";
 
@@ -35,30 +35,41 @@ const el = {
 
 let realBooks = [];
 let simMode = false;
-let activeTag = "all";
+let activeCategory = "all";
 let currentWing = 0;
-let mode = "3d"; // "3d" | "2d"
+let mode = "3d";
 let room3d = null;
 let filteredBooks = [];
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const DEMO_CATEGORIES = [
+  { name: "Catalogues", prefixes: ["Product Catalogue", "Seasonal Lookbook", "Equipment Guide", "Furniture Collection"], accent: "#3b82f6", bg: "#0f172a" },
+  { name: "Reports", prefixes: ["Annual Report", "Financial Summary", "Impact Study", "Market Analysis"], accent: "#10b981", bg: "#064e3b" },
+  { name: "Guides", prefixes: ["Onboarding Handbook", "Brand Guidelines", "Field Manual", "Developer Guide"], accent: "#f59e0b", bg: "#1c1917" },
+  { name: "Brochures", prefixes: ["Company Brochure", "Event Flyer", "Hospitality Overview", "Travel Guide"], accent: "#06b6d4", bg: "#083344" },
+  { name: "Portfolios", prefixes: ["Design Portfolio", "Architecture Showcase", "Client Case Study", "Studio Reel Book"], accent: "#8b5cf6", bg: "#1e1b4b" },
+  { name: "Magazines", prefixes: ["Design Digest", "Creator Monthly", "Architecture Review", "Tech Journal"], accent: "#f43f5e", bg: "#31102a" },
+  { name: "Presentations", prefixes: ["Pitch Deck", "Keynote Slides", "Product Roadmap", "Quarterly Review"], accent: "#6366f1", bg: "#172554" },
+];
+
 function generateSyntheticBooks(baseBooks, count = 1000) {
-  const tagsPool = ["design", "report", "catalogue", "manual", "magazine", "portfolio"];
-  const colors = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#06b6d4"];
-  const bgs = ["#0f172a", "#172554", "#064e3b", "#31102a", "#1e1b4b", "#1c1917"];
   const out = [...baseBooks];
   for (let i = baseBooks.length + 1; i <= count; i++) {
+    const cat = DEMO_CATEGORIES[i % DEMO_CATEGORIES.length];
+    const prefix = cat.prefixes[Math.floor(i / DEMO_CATEGORIES.length) % cat.prefixes.length];
+    const vol = Math.floor(i / (DEMO_CATEGORIES.length * cat.prefixes.length)) + 1;
     out.push({
-      slug: `demo-book`, // Clicking any demo volume opens the real demo-book
-      title: `Archive Volume ${String(i).padStart(4, "0")}`,
+      slug: "demo-book",
+      title: `${prefix} · Vol. ${vol}`,
+      category: cat.name,
       page_count: 12 + (i % 180),
       page_w: 595,
       page_h: 842,
       cover_thumb: baseBooks[0]?.cover_thumb || "",
-      accent_color: colors[i % colors.length],
-      bg_color: bgs[i % bgs.length],
-      tags: [tagsPool[i % tagsPool.length]],
+      accent_color: cat.accent,
+      bg_color: cat.bg,
+      tags: [cat.name.toLowerCase()],
       isSynthetic: true,
     });
   }
@@ -73,31 +84,37 @@ function applyFilters() {
   const query = el.search.value.trim().toLowerCase();
   const source = getAllBooks();
   filteredBooks = source.filter((book) => {
-    const tagMatch = activeTag === "all" || (book.tags || []).includes(activeTag);
-    if (!tagMatch) return false;
+    const cat = book.category || "General";
+    const catMatch = activeCategory === "all" || cat === activeCategory;
+    if (!catMatch) return false;
     if (!query) return true;
-    const hay = `${book.title} ${book.slug} ${(book.tags || []).join(" ")}`.toLowerCase();
+    const hay = `${book.title} ${cat} ${book.slug} ${(book.tags || []).join(" ")}`.toLowerCase();
     return hay.includes(query);
   });
   currentWing = 0;
   renderCurrentView();
 }
 
-function renderTags() {
-  const tags = new Set(["all"]);
-  for (const book of getAllBooks()) {
-    for (const t of book.tags || []) tags.add(t);
+function renderCategories() {
+  const counts = new Map();
+  const source = getAllBooks();
+  for (const book of source) {
+    const cat = book.category || "General";
+    counts.set(cat, (counts.get(cat) || 0) + 1);
   }
+  const names = [...counts.keys()].sort((a, b) => a.localeCompare(b));
+
   el.tagBar.innerHTML = "";
-  for (const tag of [...tags].sort((a, b) => (a === "all" ? -1 : b === "all" ? 1 : a.localeCompare(b)))) {
+  const items = [["all", source.length], ...names.map((n) => [n, counts.get(n)])];
+  for (const [name, num] of items) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "tag-pill";
-    btn.classList.toggle("is-active", tag === activeTag);
-    btn.textContent = tag === "all" ? "All" : `#${tag}`;
+    btn.classList.toggle("is-active", name === activeCategory);
+    btn.textContent = name === "all" ? `All (${num})` : `${name} (${num})`;
     btn.addEventListener("click", () => {
-      activeTag = tag;
-      renderTags();
+      activeCategory = name;
+      renderCategories();
       applyFilters();
     });
     el.tagBar.appendChild(btn);
@@ -107,7 +124,7 @@ function renderTags() {
 function openBookReader(book) {
   const url = `../viewer/?book=${encodeURIComponent(book.slug)}&embed=1`;
   const fullUrl = `../viewer/?book=${encodeURIComponent(book.slug)}`;
-  el.readerTitle.textContent = book.title;
+  el.readerTitle.textContent = `${book.title} — ${book.category || "General"}`;
   el.readerFrame.src = url;
   el.readerFullLink.href = fullUrl;
   el.readerModal.hidden = false;
@@ -141,7 +158,7 @@ async function ensureRoom3D() {
       const st = document.createElement("strong");
       st.textContent = book.title;
       const sp = document.createElement("span");
-      sp.textContent = `${book.page_count} pages · Click to open`;
+      sp.textContent = `${book.category || "General"} · ${book.page_count} pages · Click to open`;
       el.tooltip.append(st, sp);
       el.tooltip.style.left = `${x + 14}px`;
       el.tooltip.style.top = `${y + 14}px`;
@@ -162,7 +179,8 @@ async function renderCurrentView() {
   const start = currentWing * WING_SIZE;
   const wingBooks = filteredBooks.slice(start, start + WING_SIZE);
 
-  el.count.textContent = `${totalBooks.toLocaleString()} book${totalBooks === 1 ? "" : "s"}`;
+  const labelSuffix = activeCategory === "all" ? "" : ` in ${activeCategory}`;
+  el.count.textContent = `${totalBooks.toLocaleString()} book${totalBooks === 1 ? "" : "s"}${labelSuffix}`;
   el.wingLabel.textContent = `Shelf ${currentWing + 1} / ${totalWings}`;
   el.btnPrevWing.disabled = currentWing <= 0;
   el.btnNextWing.disabled = currentWing >= totalWings - 1;
@@ -184,7 +202,6 @@ async function renderCurrentView() {
     }
   }
 
-  // 2D fallback / explicit 2D view
   el.stage3d.hidden = true;
   el.stage2d.hidden = false;
   el.tooltip.hidden = true;
@@ -211,7 +228,7 @@ async function init() {
     el.emptyText.textContent = `Could not load books/index.json (${err instanceof Error ? err.message : err}). Run \`flipbook index\`.`;
   }
 
-  renderTags();
+  renderCategories();
   applyFilters();
 }
 
@@ -238,8 +255,8 @@ el.btnMode2d.addEventListener("click", () => {
 el.btnSim1000.addEventListener("click", () => {
   simMode = !simMode;
   el.btnSim1000.setAttribute("aria-pressed", String(simMode));
-  activeTag = "all";
-  renderTags();
+  activeCategory = "all";
+  renderCategories();
   applyFilters();
 });
 el.btnTheme.addEventListener("click", () => {

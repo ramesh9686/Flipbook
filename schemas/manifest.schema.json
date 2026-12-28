@@ -86,6 +86,9 @@
     "source_filename": {
       "type": "string"
     },
+    "category": {
+      "type": ["string", "null"]
+    },
     "toc": {
       "type": "array",
       "items": {
