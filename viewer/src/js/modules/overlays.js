@@ -371,6 +371,165 @@ function renderGlobe(host, data, config = {}) {
   host.appendChild(card);
 }
 
+function parseVideoEmbedUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    const host = u.hostname.replace(/^www\./, "").toLowerCase();
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+      const id = u.searchParams.get("v") || u.pathname.match(/\/(?:embed|shorts)\/([a-zA-Z0-9_-]{6,})/)?.[1];
+      if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+    }
+    if (host === "youtu.be") {
+      const id = u.pathname.replace(/^\/+/, "").split("/")[0];
+      if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+    }
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const id = u.pathname.match(/(\d{6,})/)?.[1];
+      if (id) return `https://player.vimeo.com/video/${encodeURIComponent(id)}?autoplay=1`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function safeMediaSrc({ src, bookUrl, embedded }) {
+  if (embedded?.overlays && typeof embedded.overlays[src] === "string") {
+    return embedded.overlays[src];
+  }
+  if (/^https?:\/\//i.test(src) || /^mailto:/i.test(src) || /^tel:/i.test(src)) return src;
+  return `${bookUrl.replace(/\/+$/, "")}/${src.replace(/^\/+/, "")}`;
+}
+
+function renderVideo(host, { src, bookUrl, embedded, config = {} }) {
+  const title = config.title || "Watch Video";
+  const subtitle = config.subtitle || "Click to play";
+  const embedUrl = parseVideoEmbedUrl(src);
+
+  host.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "lo-card lo-video-card";
+
+  if (embedUrl) {
+    // Privacy-first click-to-load facade (zero external request until user clicks Play)
+    const facade = document.createElement("button");
+    facade.type = "button";
+    facade.className = "lo-video-facade";
+    facade.setAttribute("aria-label", `Play video: ${title}`);
+
+    const play = document.createElement("span");
+    play.className = "lo-play-btn";
+    play.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 20 12 8 19 8 5"/></svg>';
+
+    const meta = document.createElement("div");
+    meta.className = "lo-video-meta";
+    const strong = document.createElement("strong");
+    strong.textContent = title;
+    const sub = document.createElement("span");
+    sub.textContent = `${subtitle} · Loads privately on click`;
+    meta.append(strong, sub);
+
+    facade.append(play, meta);
+    facade.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const iframe = document.createElement("iframe");
+      iframe.src = embedUrl;
+      iframe.title = title;
+      iframe.className = "lo-video-frame";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+      iframe.allowFullscreen = true;
+      card.innerHTML = "";
+      card.appendChild(iframe);
+    });
+    card.appendChild(facade);
+  } else {
+    if (title) {
+      const h = document.createElement("div");
+      h.className = "lo-title";
+      h.textContent = title;
+      card.appendChild(h);
+    }
+    const video = document.createElement("video");
+    video.className = "lo-video-el";
+    video.src = safeMediaSrc({ src, bookUrl, embedded });
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    if (config.poster) {
+      video.poster = safeMediaSrc({ src: config.poster, bookUrl, embedded });
+    }
+    video.addEventListener("click", (e) => e.stopPropagation());
+    card.appendChild(video);
+  }
+  host.appendChild(card);
+}
+
+function renderGif(host, { src, bookUrl, embedded, config = {} }) {
+  host.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "lo-card lo-gif-card";
+  const img = document.createElement("img");
+  img.className = "lo-gif-img";
+  img.src = safeMediaSrc({ src, bookUrl, embedded });
+  img.alt = config.title || "Animated illustration";
+  card.appendChild(img);
+
+  const badge = document.createElement("span");
+  badge.className = "lo-gif-badge";
+  badge.textContent = config.title || "GIF";
+  card.appendChild(badge);
+  host.appendChild(card);
+}
+
+function renderAudio(host, { src, bookUrl, embedded, config = {} }) {
+  host.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "lo-card lo-audio-card";
+
+  const title = document.createElement("div");
+  title.className = "lo-title";
+  title.textContent = config.title || "Audio Clip";
+
+  const audio = document.createElement("audio");
+  audio.className = "lo-audio-el";
+  audio.controls = true;
+  audio.preload = "metadata";
+  audio.src = safeMediaSrc({ src, bookUrl, embedded });
+  audio.addEventListener("click", (e) => e.stopPropagation());
+
+  card.append(title, audio);
+  if (config.caption) {
+    const foot = document.createElement("div");
+    foot.className = "lo-foot";
+    foot.textContent = config.caption;
+    card.appendChild(foot);
+  }
+  host.appendChild(card);
+}
+
+function renderLinkCard(host, { src, config = {} }) {
+  host.innerHTML = "";
+  const a = document.createElement("a");
+  a.className = "lo-cta-card";
+  a.href = src;
+  if (/^https?:\/\//i.test(src)) {
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }
+  if (config.accent) {
+    a.style.setProperty("--cta-accent", config.accent);
+  }
+  a.addEventListener("click", (e) => e.stopPropagation());
+
+  const title = document.createElement("strong");
+  title.textContent = config.title || "Open Link →";
+  const sub = document.createElement("span");
+  sub.textContent = config.subtitle || src;
+  a.append(title, sub);
+  host.appendChild(a);
+}
+
 export async function mountPageOverlays({ pageElements, overlays, bookUrl, embedded }) {
   for (const ov of overlays || []) {
     const pageEl = pageElements.get(Number(ov.page));
@@ -389,16 +548,26 @@ export async function mountPageOverlays({ pageElements, overlays, bookUrl, embed
     host.addEventListener("click", (e) => e.stopPropagation());
 
     try {
-      const data = await fetchOverlayData({
-        src: ov.src,
-        bookUrl,
-        embedded,
-        version: ov.config?.version,
-      });
-      if (ov.type === "chart") renderChart(host, data, ov.config);
-      else if (ov.type === "table") renderTable(host, data, ov.config);
-      else if (ov.type === "globe") renderGlobe(host, data, ov.config);
-      else continue;
+      if (ov.type === "video") {
+        renderVideo(host, { src: ov.src, bookUrl, embedded, config: ov.config });
+      } else if (ov.type === "gif") {
+        renderGif(host, { src: ov.src, bookUrl, embedded, config: ov.config });
+      } else if (ov.type === "audio") {
+        renderAudio(host, { src: ov.src, bookUrl, embedded, config: ov.config });
+      } else if (ov.type === "link-card") {
+        renderLinkCard(host, { src: ov.src, config: ov.config });
+      } else {
+        const data = await fetchOverlayData({
+          src: ov.src,
+          bookUrl,
+          embedded,
+          version: ov.config?.version,
+        });
+        if (ov.type === "chart") renderChart(host, data, ov.config);
+        else if (ov.type === "table") renderTable(host, data, ov.config);
+        else if (ov.type === "globe") renderGlobe(host, data, ov.config);
+        else continue;
+      }
       box.appendChild(host);
     } catch {
       // Failure leaves the static page image beneath clean and unobstructed.

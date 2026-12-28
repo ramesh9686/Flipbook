@@ -11,8 +11,8 @@ from flipbook.exceptions import ValidationError
 from flipbook.pipeline import atomic_write_json
 from flipbook.validation import ensure_within_directory
 
-OverlayType = Literal["chart", "table", "globe"]
-VALID_OVERLAY_TYPES = frozenset({"chart", "table", "globe"})
+OverlayType = Literal["chart", "table", "globe", "video", "gif", "audio", "link-card"]
+VALID_OVERLAY_TYPES = frozenset({"chart", "table", "globe", "video", "gif", "audio", "link-card"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,14 +49,27 @@ def parse_bbox(raw: str) -> list[float]:
     return [round(x, 6), round(y, 6), round(w, 6), round(h, 6)]
 
 
-def validate_overlay_src(book_dir: Path, src: str) -> tuple[str, bool]:
-    """Ensure `src` is a safe relative path inside `book_dir` and report whether it exists."""
+def validate_overlay_src(book_dir: Path, src: str, overlay_type: str = "") -> tuple[str, bool]:
+    """Ensure `src` is a safe relative path (or safe URL for video/link-card)."""
     cleaned = src.strip().replace("\\", "/")
-    if not cleaned or cleaned.startswith("/") or ".." in Path(cleaned).parts:
+    if not cleaned:
+        raise ValidationError("Overlay --src cannot be empty.")
+
+    lower = cleaned.lower()
+    if lower.startswith(("javascript:", "data:", "vbscript:")):
+        raise ValidationError(f"Disallowed URI scheme in overlay --src '{src}'.")
+
+    # Allow safe external HTTPS/HTTP/mailto/tel URLs for video & link-card overlays
+    if overlay_type in {"video", "link-card"} and lower.startswith(
+        ("http://", "https://", "mailto:", "tel:")
+    ):
+        return cleaned, True
+
+    if cleaned.startswith("/") or ".." in Path(cleaned).parts:
         raise ValidationError(
             f"Invalid overlay --src '{src}'. Must be a safe relative path (e.g. data/sales.json)."
         )
-    if cleaned.lower().startswith(("http://", "https://", "javascript:", "data:")):
+    if lower.startswith(("http://", "https://")):
         raise ValidationError(
             f"Overlay --src '{src}' must be a local relative path inside the book folder."
         )
@@ -92,7 +105,7 @@ def add_overlay(
     if len(bbox) != 4:
         raise ValidationError("bbox must contain exactly 4 floats: [x, y, w, h].")
 
-    safe_src, exists = validate_overlay_src(resolved_book, src)
+    safe_src, exists = validate_overlay_src(resolved_book, src, overlay_type=kind)
     overlay: dict[str, Any] = {
         "page": int(page),
         "type": kind,

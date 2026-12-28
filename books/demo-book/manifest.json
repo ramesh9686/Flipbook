@@ -115,6 +115,22 @@
     "text_view": true,
     "overlays": [
       {
+        "page": 1,
+        "type": "link-card",
+        "src": "http://localhost:8765/library/",
+        "bbox": [
+          0.12,
+          0.72,
+          0.76,
+          0.14
+        ],
+        "config": {
+          "title": "Explore 3D Library ->",
+          "subtitle": "Browse 1,000+ books by category",
+          "accent": "#3b82f6"
+        }
+      },
+      {
         "page": 2,
         "type": "table",
         "src": "data/limits.json",
@@ -137,6 +153,21 @@
         ]
       },
       {
+        "page": 4,
+        "type": "video",
+        "src": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+        "bbox": [
+          0.08,
+          0.56,
+          0.84,
+          0.34
+        ],
+        "config": {
+          "title": "Big Buck Bunny (Open Movie Demo)",
+          "subtitle": "YouTube privacy embed"
+        }
+      },
+      {
         "page": 5,
         "type": "globe",
         "src": "data/regions.json",
@@ -146,6 +177,51 @@
           0.38,
           0.52
         ]
+      },
+      {
+        "page": 5,
+        "type": "gif",
+        "src": "media/demo-anim.gif",
+        "bbox": [
+          0.06,
+          0.42,
+          0.46,
+          0.44
+        ],
+        "config": {
+          "title": "Animated GIF"
+        }
+      },
+      {
+        "page": 6,
+        "type": "link-card",
+        "src": "https://github.com/ramesh9686/Flipbook",
+        "bbox": [
+          0.12,
+          0.72,
+          0.76,
+          0.14
+        ],
+        "config": {
+          "title": "View Source on GitHub ->",
+          "subtitle": "github.com/ramesh9686/Flipbook",
+          "accent": "#10b981"
+        }
+      },
+      {
+        "page": 6,
+        "type": "audio",
+        "src": "media/demo-chime.wav",
+        "bbox": [
+          0.1,
+          0.5,
+          0.8,
+          0.16
+        ],
+        "config": {
+          "title": "Sample Audio Clip (Offline WAV)",
+          "caption": "Generated locally with zero external files"
+        }
       }
     ],
     "presenter_mode": true,

@@ -245,15 +245,23 @@ def export_single_file(
         if logo_candidate.is_file():
             logo_data_uri = _encode_generic_file_data_uri(logo_candidate)
 
-    # Forward-compatible Phase E: inline overlay JSON data files if declared
+    # Forward-compatible Phase E / rich media: inline local JSON or media overlay files
     overlays_data: dict[str, Any] = {}
     features = manifest.get("features") or {}
     for overlay in features.get("overlays") or []:
         src = overlay.get("src")
-        if isinstance(src, str) and src and not src.startswith(("http://", "https://")):
-            src_path = ensure_within_directory(resolved_book, resolved_book / src)
-            if src_path.is_file():
-                overlays_data[src] = json.loads(src_path.read_text(encoding="utf-8"))
+        ov_type = overlay.get("type")
+        if not isinstance(src, str) or not src:
+            continue
+        if src.startswith(("http://", "https://", "mailto:", "tel:", "data:")):
+            continue
+        src_path = ensure_within_directory(resolved_book, resolved_book / src)
+        if not src_path.is_file():
+            continue
+        if ov_type in {"chart", "table", "globe"} and src_path.suffix.lower() == ".json":
+            overlays_data[src] = json.loads(src_path.read_text(encoding="utf-8"))
+        elif ov_type in {"gif", "audio"} and src_path.stat().st_size <= 10 * 1024 * 1024:
+            overlays_data[src] = _encode_generic_file_data_uri(src_path)
 
     # Disable original PDF download link in single-file mode (keeps file lean & offline)
     embedded_manifest = json.loads(json.dumps(manifest))

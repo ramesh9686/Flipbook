@@ -38,6 +38,15 @@ def test_validate_overlay_src_blocks_traversal(tmp_path: Path) -> None:
         with pytest.raises(ValidationError):
             validate_overlay_src(tmp_path, bad)
 
+    # video & link-card allow safe external HTTPS links while blocking javascript:
+    url, exists_url = validate_overlay_src(
+        tmp_path, "https://www.youtube.com/watch?v=aqz-KE-bpKQ", overlay_type="video"
+    )
+    assert url.startswith("https://")
+    assert exists_url is True
+    with pytest.raises(ValidationError):
+        validate_overlay_src(tmp_path, "javascript:alert(1)", overlay_type="link-card")
+
 
 def test_add_overlay_cli_schema_and_single_file_embed(
     uniform_pdf: Path, tmp_path: Path, capsys
