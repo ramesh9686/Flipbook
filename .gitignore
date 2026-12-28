@@ -18,10 +18,11 @@ Thumbs.db
 .env
 *.sqlite3
 
-# Generated books live in R2; keep only the sample and demo books in git
+# Generated books live in R2; keep only the sample, demo, and catalogue index in git
 books/*
 !books/sample-book/
 !books/demo-book/
+!books/index.json
 tmp/
 exports/
 
@@ -31,3 +32,5 @@ viewer/node_modules/
 !viewer/dist/styles.css
 !make/dist/
 !make/dist/styles.css
+!library/dist/
+!library/dist/styles.css

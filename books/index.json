@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "generated": "2026-12-28T07:21:57.426473Z",
+  "book_count": 2,
+  "books": [
+    {
+      "slug": "demo-book",
+      "title": "Flipbook Demo (Phase A+B)",
+      "page_count": 6,
+      "page_w": 893,
+      "page_h": 1263,
+      "created": "2026-12-26T08:14:57.075715Z",
+      "cover_thumb": "demo-book/thumbs/001.webp",
+      "accent_color": "#3b82f6",
+      "bg_color": "#0f172a",
+      "tags": [
+        "accessible",
+        "interactive",
+        "mixed-size"
+      ],
+      "features": [
+        "qr",
+        "pwa",
+        "single_file",
+        "read_aloud",
+        "text_view"
+      ]
+    },
+    {
+      "slug": "sample-book",
+      "title": "Modern Static Flipbooks",
+      "page_count": 6,
+      "page_w": 893,
+      "page_h": 1263,
+      "created": "2026-12-26T07:33:34.434868Z",
+      "cover_thumb": "sample-book/thumbs/001.webp",
+      "accent_color": "#3b82f6",
+      "bg_color": "#0f172a",
+      "tags": [
+        "mixed-size"
+      ],
+      "features": []
+    }
+  ]
+}

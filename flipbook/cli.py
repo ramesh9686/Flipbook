@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from flipbook.backends import list_backends
 from flipbook.exceptions import FlipbookError
 from flipbook.export_single import export_single_file
+from flipbook.index_gen import build_books_index
 from flipbook.models import Branding, BuildConfig
 from flipbook.pipeline import build_book
 from flipbook.pwa import generate_pwa_assets
@@ -239,6 +240,20 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     qr_cmd.add_argument("--box-size", type=int, default=8, help="QR module pixel size (default: 8).")
 
+    # `flipbook index`
+    idx_cmd = subparsers.add_parser(
+        "index",
+        help="Generate books/index.json catalogue for the 3D library and R2 publishing.",
+    )
+    idx_cmd.add_argument("--output-root", type=Path, default=Path("books"))
+    idx_cmd.add_argument("--out", type=Path, default=None, help="Output path (default: <root>/index.json).")
+    idx_cmd.add_argument(
+        "--only",
+        type=str,
+        default=None,
+        help="Optional comma-separated slugs to include.",
+    )
+
     # `flipbook backends`
     subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
 
@@ -380,6 +395,19 @@ def _cmd_qr(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_index(args: argparse.Namespace) -> int:
+    include_only = (
+        {s.strip() for s in args.only.split(",") if s.strip()} if args.only else None
+    )
+    result = build_books_index(
+        args.output_root,
+        output_path=args.out,
+        include_only=include_only,
+    )
+    print(f"Indexed {result.book_count} book(s) -> {result.index_path}")
+    return 0
+
+
 def _cmd_backends() -> int:
     for name, licence in list_backends().items():
         print(f"{name:12s} {licence}")
@@ -459,6 +487,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_pwa(args)
         if args.command == "qr":
             return _cmd_qr(args)
+        if args.command == "index":
+            return _cmd_index(args)
         if args.command == "backends":
             return _cmd_backends()
         if args.command == "validate":
