@@ -112,6 +112,41 @@
     "pwa": true,
     "single_file": true,
     "read_aloud": true,
-    "text_view": true
+    "text_view": true,
+    "overlays": [
+      {
+        "page": 2,
+        "type": "table",
+        "src": "data/limits.json",
+        "bbox": [
+          0.08,
+          0.67,
+          0.84,
+          0.25
+        ]
+      },
+      {
+        "page": 3,
+        "type": "chart",
+        "src": "data/performance.json",
+        "bbox": [
+          0.08,
+          0.56,
+          0.84,
+          0.34
+        ]
+      },
+      {
+        "page": 5,
+        "type": "globe",
+        "src": "data/regions.json",
+        "bbox": [
+          0.56,
+          0.36,
+          0.38,
+          0.52
+        ]
+      }
+    ]
   }
 }

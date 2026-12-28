@@ -1,0 +1,407 @@
+/**
+ * Optional Module (E1/E2): Live Data Page Overlays (`chart` | `table` | `globe`).
+ * Lazy-loaded ONLY when `manifest.features.overlays` is a non-empty array.
+ *
+ * Zero external CDNs; pure SVG/HTML rendering so overlays stay crisp at any zoom
+ * and work both live (cache-busted fetch, replace data/*.json with zero rebuild!)
+ * and offline inside single-file exports (`window.__FLIPBOOK_EMBEDDED__.overlays`).
+ */
+const SVG_NS = "http://www.w3.org/2000/svg";
+const PALETTE = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#06b6d4"];
+
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  return node;
+}
+
+function escapeText(value) {
+  return String(value ?? "");
+}
+
+async function fetchOverlayData({ src, bookUrl, embedded, version }) {
+  if (embedded?.overlays && Object.prototype.hasOwnProperty.call(embedded.overlays, src)) {
+    return embedded.overlays[src];
+  }
+  const cacheBust = version ?? Date.now();
+  const sep = src.includes("?") ? "&" : "?";
+  const url = `${bookUrl.replace(/\/+$/, "")}/${src.replace(/^\/+/, "")}${sep}v=${encodeURIComponent(cacheBust)}`;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+/* -------------------------------------------------------------------------- */
+/* Chart Renderer (bar | line | donut)                                        */
+/* -------------------------------------------------------------------------- */
+function renderChart(host, data, config = {}) {
+  const chartType = config.chartType || data.chartType || "bar";
+  const labels = Array.isArray(data.labels) ? data.labels : [];
+  const values = Array.isArray(data.values) ? data.values.map(Number) : [];
+  const title = config.title || data.title || "";
+  const unit = config.unit || data.unit || "";
+
+  host.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "lo-card";
+  if (title) {
+    const h = document.createElement("div");
+    h.className = "lo-title";
+    h.textContent = title;
+    card.appendChild(h);
+  }
+
+  const W = 420;
+  const H = 220;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "lo-svg", role: "img", "aria-label": title || "Data chart" });
+
+  if (!labels.length || !values.length) {
+    const t = svgEl("text", { x: W / 2, y: H / 2, "text-anchor": "middle", fill: "#64748b", "font-size": 14 });
+    t.textContent = "No data points";
+    svg.appendChild(t);
+    card.appendChild(svg);
+    host.appendChild(card);
+    return;
+  }
+
+  const maxVal = Math.max(1, ...values.map((v) => Math.max(0, v)));
+  if (chartType === "donut") {
+    const cx = W * 0.34;
+    const cy = H * 0.5;
+    const r = 72;
+    const sum = values.reduce((a, b) => a + Math.max(0, b), 0) || 1;
+    let angle = -Math.PI / 2;
+
+    values.forEach((v, idx) => {
+      const slice = (Math.max(0, v) / sum) * Math.PI * 2;
+      const x1 = cx + r * Math.cos(angle);
+      const y1 = cy + r * Math.sin(angle);
+      const x2 = cx + r * Math.cos(angle + slice);
+      const y2 = cy + r * Math.sin(angle + slice);
+      const large = slice > Math.PI ? 1 : 0;
+      const path = svgEl("path", {
+        d: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`,
+        fill: PALETTE[idx % PALETTE.length],
+        opacity: 0.92,
+      });
+      const tip = svgEl("title");
+      tip.textContent = `${labels[idx]}: ${v}${unit}`;
+      path.appendChild(tip);
+      svg.appendChild(path);
+
+      const ly = 36 + idx * 24;
+      svg.appendChild(svgEl("rect", { x: W * 0.62, y: ly - 9, width: 11, height: 11, rx: 3, fill: PALETTE[idx % PALETTE.length] }));
+      const lt = svgEl("text", { x: W * 0.62 + 18, y: ly, fill: "#1e293b", "font-size": 12, "font-weight": 600 });
+      lt.textContent = `${labels[idx]} (${v}${unit})`;
+      svg.appendChild(lt);
+      angle += slice;
+    });
+    svg.appendChild(svgEl("circle", { cx, cy, r: 38, fill: "#ffffff" }));
+    const center = svgEl("text", { x: cx, y: cy + 5, "text-anchor": "middle", fill: "#0f172a", "font-size": 14, "font-weight": 700 });
+    center.textContent = `${Math.round(sum)}${unit}`;
+    svg.appendChild(center);
+  } else {
+    const padL = 44;
+    const padR = 18;
+    const padT = 18;
+    const padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    for (let g = 0; g <= 4; g++) {
+      const y = padT + (plotH / 4) * g;
+      const val = Math.round(maxVal * (1 - g / 4));
+      svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "#e2e8f0", "stroke-width": 1 }));
+      const lbl = svgEl("text", { x: padL - 6, y: y + 4, "text-anchor": "end", fill: "#64748b", "font-size": 10 });
+      lbl.textContent = `${val}${unit}`;
+      svg.appendChild(lbl);
+    }
+
+    if (chartType === "line") {
+      const stepX = labels.length > 1 ? plotW / (labels.length - 1) : 0;
+      const pts = values.map((v, i) => [padL + i * stepX, padT + plotH - (Math.max(0, v) / maxVal) * plotH]);
+      const d = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+      svg.appendChild(svgEl("path", { d, fill: "none", stroke: config.color || PALETTE[0], "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      pts.forEach((p, i) => {
+        const dot = svgEl("circle", { cx: p[0], cy: p[1], r: 5, fill: "#ffffff", stroke: config.color || PALETTE[0], "stroke-width": 2.5 });
+        const tip = svgEl("title");
+        tip.textContent = `${labels[i]}: ${values[i]}${unit}`;
+        dot.appendChild(tip);
+        svg.appendChild(dot);
+
+        const xl = svgEl("text", { x: p[0], y: H - 12, "text-anchor": "middle", fill: "#475569", "font-size": 10, "font-weight": 600 });
+        xl.textContent = escapeText(labels[i]);
+        svg.appendChild(xl);
+      });
+    } else {
+      const slot = plotW / values.length;
+      const barW = Math.min(46, slot * 0.62);
+      values.forEach((v, i) => {
+        const bh = (Math.max(0, v) / maxVal) * plotH;
+        const x = padL + i * slot + (slot - barW) / 2;
+        const y = padT + plotH - bh;
+        const rect = svgEl("rect", {
+          x,
+          y,
+          width: barW,
+          height: Math.max(2, bh),
+          rx: 5,
+          fill: PALETTE[i % PALETTE.length],
+        });
+        const tip = svgEl("title");
+        tip.textContent = `${labels[i]}: ${v}${unit}`;
+        rect.appendChild(tip);
+        svg.appendChild(rect);
+
+        const valLbl = svgEl("text", { x: x + barW / 2, y: y - 5, "text-anchor": "middle", fill: "#0f172a", "font-size": 10, "font-weight": 700 });
+        valLbl.textContent = `${v}${unit}`;
+        svg.appendChild(valLbl);
+
+        const xl = svgEl("text", { x: x + barW / 2, y: H - 12, "text-anchor": "middle", fill: "#475569", "font-size": 10, "font-weight": 600 });
+        xl.textContent = escapeText(labels[i]);
+        svg.appendChild(xl);
+      });
+    }
+  }
+
+  card.appendChild(svg);
+  if (data.updated) {
+    const foot = document.createElement("div");
+    foot.className = "lo-foot";
+    foot.textContent = `Live data · Updated ${data.updated}`;
+    card.appendChild(foot);
+  }
+  host.appendChild(card);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Table Renderer                                                             */
+/* -------------------------------------------------------------------------- */
+function renderTable(host, data, config = {}) {
+  const columns = Array.isArray(data.columns) ? data.columns : [];
+  const rows = Array.isArray(data.rows) ? data.rows : [];
+  const title = config.title || data.title || "";
+
+  host.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "lo-card";
+  if (title) {
+    const h = document.createElement("div");
+    h.className = "lo-title";
+    h.textContent = title;
+    card.appendChild(h);
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "lo-table-wrap";
+  const table = document.createElement("table");
+  table.className = "lo-table";
+
+  const thead = document.createElement("thead");
+  const trHead = document.createElement("tr");
+  for (const col of columns) {
+    const th = document.createElement("th");
+    th.textContent = escapeText(col);
+    trHead.appendChild(th);
+  }
+  thead.appendChild(trHead);
+  table.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    for (const cell of row) {
+      const td = document.createElement("td");
+      td.textContent = escapeText(cell);
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  card.appendChild(wrap);
+
+  if (data.updated) {
+    const foot = document.createElement("div");
+    foot.className = "lo-foot";
+    foot.textContent = `Live data · Updated ${data.updated}`;
+    card.appendChild(foot);
+  }
+  host.appendChild(card);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Interactive Orthographic SVG Globe Renderer (zero-CDN alternative)         */
+/* -------------------------------------------------------------------------- */
+function renderGlobe(host, data, config = {}) {
+  const points = Array.isArray(data.points) ? data.points : [];
+  const title = config.title || data.title || "Global Presence";
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  host.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "lo-card lo-globe-card";
+  if (title) {
+    const h = document.createElement("div");
+    h.className = "lo-title";
+    h.textContent = title;
+    card.appendChild(h);
+  }
+
+  const size = 240;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 94;
+  const svg = svgEl("svg", { viewBox: `0 0 ${size} ${size}`, class: "lo-svg lo-globe-svg", role: "img", "aria-label": title });
+
+  const defs = svgEl("defs");
+  const grad = svgEl("radialGradient", { id: "lo-globe-grad", cx: "35%", cy: "30%", r: "70%" });
+  grad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#38bdf8" }));
+  grad.appendChild(svgEl("stop", { offset: "55%", "stop-color": "#1d4ed8" }));
+  grad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#0f172a" }));
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  svg.appendChild(svgEl("circle", { cx, cy, r, fill: "url(#lo-globe-grad)", stroke: "rgba(148,163,184,0.45)", "stroke-width": 1.2 }));
+  const dynamicLayer = svgEl("g");
+  svg.appendChild(dynamicLayer);
+
+  let rotLon = Number(config.startLon ?? 25);
+  let dragging = false;
+  let lastX = 0;
+
+  function project(latDeg, lonDeg) {
+    const lat = (latDeg * Math.PI) / 180;
+    const lon = ((lonDeg - rotLon) * Math.PI) / 180;
+    const z = Math.cos(lat) * Math.cos(lon);
+    return {
+      x: cx + r * Math.cos(lat) * Math.sin(lon),
+      y: cy - r * Math.sin(lat),
+      visible: z > 0,
+      depth: z,
+    };
+  }
+
+  function draw() {
+    dynamicLayer.innerHTML = "";
+    // Latitude parallels
+    for (const lat of [-60, -30, 0, 30, 60]) {
+      const y = cy - r * Math.sin((lat * Math.PI) / 180);
+      const halfW = r * Math.cos((lat * Math.PI) / 180);
+      dynamicLayer.appendChild(
+        svgEl("line", { x1: cx - halfW, y1: y, x2: cx + halfW, y2: y, stroke: "rgba(255,255,255,0.16)", "stroke-width": 0.8 })
+      );
+    }
+    // Longitude meridians
+    for (let lon = -180; lon < 180; lon += 30) {
+      let d = "";
+      let pen = false;
+      for (let lat = -85; lat <= 85; lat += 10) {
+        const p = project(lat, lon);
+        if (p.visible) {
+          d += `${pen ? "L" : "M"} ${p.x.toFixed(1)} ${p.y.toFixed(1)} `;
+          pen = true;
+        } else {
+          pen = false;
+        }
+      }
+      if (d) {
+        dynamicLayer.appendChild(svgEl("path", { d, fill: "none", stroke: "rgba(255,255,255,0.16)", "stroke-width": 0.8 }));
+      }
+    }
+    // Data pins
+    for (const pt of points) {
+      const p = project(Number(pt.lat || 0), Number(pt.lng ?? pt.lon ?? 0));
+      if (!p.visible) continue;
+      const pinR = Math.max(4, Math.min(10, Number(pt.size || 6)));
+      const pin = svgEl("circle", {
+        cx: p.x,
+        cy: p.y,
+        r: pinR,
+        fill: pt.color || "#fbbf24",
+        stroke: "#ffffff",
+        "stroke-width": 1.6,
+      });
+      const tip = svgEl("title");
+      tip.textContent = `${pt.label || "Point"}: ${pt.value ?? ""}`;
+      pin.appendChild(tip);
+      dynamicLayer.appendChild(pin);
+
+      const lbl = svgEl("text", { x: p.x + pinR + 4, y: p.y + 3, fill: "#f8fafc", "font-size": 9.5, "font-weight": 700 });
+      lbl.textContent = escapeText(pt.label || "");
+      dynamicLayer.appendChild(lbl);
+    }
+  }
+
+  svg.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    dragging = true;
+    lastX = e.clientX;
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    rotLon -= (e.clientX - lastX) * 0.65;
+    lastX = e.clientX;
+    draw();
+  });
+  svg.addEventListener("pointerup", () => (dragging = false));
+  svg.addEventListener("pointercancel", () => (dragging = false));
+
+  draw();
+  if (!reducedMotion) {
+    const tick = () => {
+      if (!document.body.contains(svg)) return;
+      if (!dragging) {
+        rotLon = (rotLon + 0.25) % 360;
+        draw();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  card.appendChild(svg);
+  const foot = document.createElement("div");
+  foot.className = "lo-foot";
+  foot.textContent = `Drag to rotate · ${points.length} location(s)${data.updated ? ` · ${data.updated}` : ""}`;
+  card.appendChild(foot);
+  host.appendChild(card);
+}
+
+export async function mountPageOverlays({ pageElements, overlays, bookUrl, embedded }) {
+  for (const ov of overlays || []) {
+    const pageEl = pageElements.get(Number(ov.page));
+    if (!pageEl) continue;
+    const box = pageEl.querySelector(".fb-page-box");
+    if (!box) continue;
+
+    const [x, y, w, h] = ov.bbox || [0.1, 0.1, 0.8, 0.4];
+    const host = document.createElement("div");
+    host.className = `live-overlay live-overlay-${ov.type}`;
+    host.style.left = `${x * 100}%`;
+    host.style.top = `${y * 100}%`;
+    host.style.width = `${w * 100}%`;
+    host.style.height = `${h * 100}%`;
+    host.addEventListener("pointerdown", (e) => e.stopPropagation());
+    host.addEventListener("click", (e) => e.stopPropagation());
+
+    try {
+      const data = await fetchOverlayData({
+        src: ov.src,
+        bookUrl,
+        embedded,
+        version: ov.config?.version,
+      });
+      if (ov.type === "chart") renderChart(host, data, ov.config);
+      else if (ov.type === "table") renderTable(host, data, ov.config);
+      else if (ov.type === "globe") renderGlobe(host, data, ov.config);
+      else continue;
+      box.appendChild(host);
+    } catch {
+      // Failure leaves the static page image beneath clean and unobstructed.
+    }
+  }
+}

@@ -14,6 +14,7 @@ from flipbook.exceptions import FlipbookError
 from flipbook.export_single import export_single_file
 from flipbook.index_gen import build_books_index
 from flipbook.models import Branding, BuildConfig
+from flipbook.overlays import add_overlay, parse_bbox
 from flipbook.pipeline import build_book
 from flipbook.pwa import generate_pwa_assets
 from flipbook.qr import export_page_qrs
@@ -268,6 +269,40 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Optional comma-separated overrides like 'sample-book=Guides,demo-book=Interactive Demos'.",
     )
 
+    # `flipbook add-overlay`
+    ov_cmd = subparsers.add_parser(
+        "add-overlay",
+        help="Attach a live chart/table/globe data overlay to a book manifest.",
+    )
+    ov_cmd.add_argument("slug", type=str, help="Book slug inside --output-root.")
+    ov_cmd.add_argument("--output-root", type=Path, default=Path("books"))
+    ov_cmd.add_argument("--page", type=int, required=True, help="1-indexed target page.")
+    ov_cmd.add_argument(
+        "--type",
+        dest="overlay_type",
+        choices=["chart", "table", "globe"],
+        required=True,
+        help="Overlay renderer type.",
+    )
+    ov_cmd.add_argument(
+        "--src",
+        type=str,
+        required=True,
+        help="Relative data JSON path inside the book folder (e.g. data/sales.json).",
+    )
+    ov_cmd.add_argument(
+        "--bbox",
+        type=str,
+        required=True,
+        help="Normalized coordinates 'x,y,w,h' in [0,1] (e.g. 0.08,0.52,0.84,0.34).",
+    )
+    ov_cmd.add_argument(
+        "--config",
+        type=str,
+        default=None,
+        help="Optional JSON object string for renderer options (e.g. '{\"chartType\":\"bar\"}').",
+    )
+
     # `flipbook backends`
     subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
 
@@ -433,6 +468,36 @@ def _cmd_index(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_add_overlay(args: argparse.Namespace) -> int:
+    bbox = parse_bbox(args.bbox)
+    config_obj = None
+    if args.config:
+        try:
+            config_obj = json.loads(args.config)
+        except json.JSONDecodeError as exc:
+            print(f"Error: invalid JSON in --config: {exc}", file=sys.stderr)
+            return 1
+    result = add_overlay(
+        args.output_root / args.slug,
+        page=args.page,
+        overlay_type=args.overlay_type,
+        src=args.src,
+        bbox=bbox,
+        config=config_obj,
+    )
+    if not result.data_file_exists:
+        print(
+            f"Note: data file '{args.src}' does not exist yet. "
+            "Place it under the book folder; no rebuild is needed.",
+            file=sys.stderr,
+        )
+    print(
+        f"Added {args.overlay_type} overlay on page {args.page} -> {result.manifest_path} "
+        f"({result.total_overlays} total overlay(s))"
+    )
+    return 0
+
+
 def _cmd_backends() -> int:
     for name, licence in list_backends().items():
         print(f"{name:12s} {licence}")
@@ -514,6 +579,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_qr(args)
         if args.command == "index":
             return _cmd_index(args)
+        if args.command == "add-overlay":
+            return _cmd_add_overlay(args)
         if args.command == "backends":
             return _cmd_backends()
         if args.command == "validate":

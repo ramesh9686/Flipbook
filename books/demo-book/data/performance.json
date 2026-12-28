@@ -1,0 +1,8 @@
+{
+  "title": "Sample WebP Page Sizes (KB)",
+  "chartType": "bar",
+  "unit": " KB",
+  "labels": ["P1", "P2", "P3", "P4", "P5", "P6"],
+  "values": [15, 26, 22, 21, 17, 14],
+  "updated": "2026-12-28"
+}

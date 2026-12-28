@@ -295,6 +295,20 @@ class FlipbookApp {
       // Optional B1/B2 accessibility controls: show ONLY when enabled in manifest.features
       this.el.btnReadAloud.hidden = this.manifest.features?.read_aloud !== true;
       this.el.btnTextView.hidden = this.manifest.features?.text_view !== true;
+
+      // Optional E1/E2 live data overlays: lazy-load ONLY when declared in manifest.features.overlays
+      const overlays = this.manifest.features?.overlays;
+      if (Array.isArray(overlays) && overlays.length > 0) {
+        const mod = window.__FLIPBOOK_OVERLAYS_MODULE__
+          ? window.__FLIPBOOK_OVERLAYS_MODULE__
+          : await import("./modules/overlays.js");
+        mod.mountPageOverlays({
+          pageElements: this.pageElements,
+          overlays,
+          bookUrl: this.config.bookUrl,
+          embedded: this.embedded,
+        });
+      }
     } catch (err) {
       this.el.loading.hidden = true;
       this.el.error.hidden = false;

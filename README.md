@@ -146,7 +146,7 @@ Every advanced feature is opt-in under `manifest.features` and lazy-loaded only 
 | OCR for scanned PDFs | `ocr: true` | `flipbook build --ocr [--ocr-lang eng]` (Tesseract) | **Phase B ✅** |
 | Zero-upload browser maker | — | `/make/` (PDF.js Web Worker + `fflate` ZIP + IndexedDB preview) | **Phase C ✅** |
 | 3D library | — | `/library/` (three.js + 2D fallback + `flipbook index`) | **Phase D ✅** |
-| Live data page overlays | `overlays: [...]` | `flipbook add-overlay` + Chart/Table/Globe | Phase E (planned) |
+| Live data page overlays | `overlays: [...]` | `flipbook add-overlay` + `viewer/src/js/modules/overlays.js` (SVG Chart / Table / Globe) | **Phase E ✅** |
 | Edition diff / Notes | `edition_diff`, `reader_notes` | `flipbook diff` / localStorage | Phase F (optional) |
 
 ### Phase A Usage Examples

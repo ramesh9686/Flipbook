@@ -130,6 +130,13 @@ flipbook/
 - Active wing shows up to 40 textured books (4 shelves × 10) with `thumbs/001.webp` cover textures and canvas-rendered spine titles. Remaining books (1,000+) render via a single `THREE.InstancedMesh` draw call in background stacks.
 - Automatic **2D grid fallback** (`library/src/js/grid2d.js`) when WebGL is unavailable, `prefers-reduced-motion: reduce` is set, or toggled manually.
 
+## Optional Feature Modules (Phase E Implemented)
+
+- **Live Data Pages** (`viewer/src/js/modules/overlays.js`, `flipbook/overlays.py`, CLI `flipbook add-overlay`): attaches optional `features.overlays[]` (`chart` | `table` | `globe`) with normalized `[x, y, w, h]` bboxes.
+- Zero external CDNs: custom SVG charts (`bar`, `line`, `donut`), semantic HTML tables, and an interactive drag-to-rotate orthographic SVG globe (respecting `prefers-reduced-motion`).
+- Data lives under `books/<slug>/data/*.json` and is fetched with cache-busting `?v=<timestamp>` (`cache: "no-store"`) so updating JSON refreshes live with zero rebuild. Errors gracefully leave the static page beneath intact.
+- Single-file HTML exports inline referenced `data/*.json` + `overlays.js` for full offline use.
+
 ## Future Phases (Boundaries)
 
 - **Phase 2 (`viewer/`)**: Static StPageFlip + Tailwind viewer reading `manifest.json`.

@@ -1,0 +1,11 @@
+{
+  "title": "Edge Distribution Nodes (Live)",
+  "points": [
+    { "label": "Mumbai", "lat": 19.07, "lng": 72.87, "value": "12ms TTFB", "size": 7, "color": "#34d399" },
+    { "label": "London", "lat": 51.5, "lng": -0.12, "value": "18ms TTFB", "size": 6, "color": "#fbbf24" },
+    { "label": "New York", "lat": 40.71, "lng": -74.0, "value": "15ms TTFB", "size": 6, "color": "#60a5fa" },
+    { "label": "Singapore", "lat": 1.35, "lng": 103.82, "value": "14ms TTFB", "size": 6, "color": "#a78bfa" },
+    { "label": "Tokyo", "lat": 35.67, "lng": 139.65, "value": "19ms TTFB", "size": 5, "color": "#fb7185" }
+  ],
+  "updated": "2026-12-28"
+}

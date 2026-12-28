@@ -126,6 +126,7 @@ def _bundle_viewer_js(
     include_qr: bool,
     include_read_aloud: bool = False,
     include_text_view: bool = False,
+    include_overlays: bool = False,
 ) -> str:
     """Concatenate viewer ES modules in dependency order inside one `file://`-safe IIFE."""
     order = [
@@ -161,6 +162,15 @@ def _bundle_viewer_js(
         )
         if tv_bundle:
             chunks.append(tv_bundle)
+    if include_overlays:
+        ov_bundle = _inline_optional_class_module(
+            viewer_dir,
+            "overlays.js",
+            "__FLIPBOOK_OVERLAYS_MODULE__",
+            "mountPageOverlays",
+        )
+        if ov_bundle:
+            chunks.append(ov_bundle)
 
     js_dir = viewer_dir / "src" / "js"
     app_parts: list[str] = ["(function(){\n'use strict';\n"]
@@ -263,6 +273,7 @@ def export_single_file(
     include_qr = bool(features.get("qr"))
     include_read_aloud = bool(features.get("read_aloud"))
     include_text_view = bool(features.get("text_view"))
+    include_overlays = bool(features.get("overlays"))
     css_inline = css_path.read_text(encoding="utf-8")
     pageflip_inline = _SCRIPT_CLOSE_RE.sub("<\\/script", pageflip_path.read_text(encoding="utf-8"))
     js_bundle = _SCRIPT_CLOSE_RE.sub(
@@ -272,6 +283,7 @@ def export_single_file(
             include_qr=include_qr,
             include_read_aloud=include_read_aloud,
             include_text_view=include_text_view,
+            include_overlays=include_overlays,
         ),
     )
 

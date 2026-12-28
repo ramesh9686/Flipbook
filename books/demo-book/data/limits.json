@@ -1,0 +1,11 @@
+{
+  "title": "Free-Tier Hosting Limits (Live Data)",
+  "columns": ["Resource", "Pages Free", "R2 Free"],
+  "rows": [
+    ["File count", "20,000 / site", "Unlimited"],
+    ["Storage", "Deploy cap", "10 GB"],
+    ["Egress", "Free", "Free (custom domain)"],
+    ["Max file", "25 MiB", "5 TiB"]
+  ],
+  "updated": "2026-12-28"
+}
