@@ -108,7 +108,7 @@
   ],
   "features": {
     "qr": true,
-    "qr_base_url": "https://flipbook.ramesh13.online/viewer/?book=demo-book",
+    "qr_base_url": "https://flipbook.grrameshyamini13.workers.dev/viewer/?book=demo-book",
     "pwa": true,
     "single_file": true,
     "read_aloud": true,
@@ -117,7 +117,7 @@
       {
         "page": 1,
         "type": "link-card",
-        "src": "https://flipbook.ramesh13.online/library/",
+        "src": "https://flipbook.grrameshyamini13.workers.dev/library/",
         "bbox": [
           0.12,
           0.72,
