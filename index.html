@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flipbook — 3D Library &amp; Viewer</title>
+    <meta http-equiv="refresh" content="0; url=./library/" />
+    <script>
+      window.location.replace("./library/");
+    </script>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #0b0f19;
+        color: #f4f7fb;
+      }
+      .card {
+        text-align: center;
+        padding: 28px 32px;
+        border-radius: 16px;
+        background: rgba(15, 21, 34, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      h1 { margin: 0 0 10px; font-size: 1.25rem; }
+      p { margin: 0 0 16px; font-size: 0.9rem; color: #94a3b8; }
+      .links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+      a {
+        padding: 8px 14px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #fff;
+        background: #3b82f6;
+      }
+      a.alt {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Opening Flipbook Library…</h1>
+      <p>If you are not redirected automatically, choose a destination below.</p>
+      <div class="links">
+        <a href="./library/">3D Library</a>
+        <a href="./make/" class="alt">Zero-Upload Maker</a>
+        <a href="./viewer/?book=demo-book" class="alt">Demo Flipbook</a>
+      </div>
+    </main>
+  </body>
+</html>
