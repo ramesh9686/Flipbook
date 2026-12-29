@@ -122,8 +122,12 @@ function renderCategories() {
 }
 
 function openBookReader(book) {
-  const url = `../viewer/?book=${encodeURIComponent(book.slug)}&embed=1`;
-  const fullUrl = `../viewer/?book=${encodeURIComponent(book.slug)}`;
+  const url = book.isLocal
+    ? `../viewer/?preview=local&slug=${encodeURIComponent(book.slug)}&embed=1`
+    : `../viewer/?book=${encodeURIComponent(book.slug)}&embed=1`;
+  const fullUrl = book.isLocal
+    ? `../viewer/?preview=local&slug=${encodeURIComponent(book.slug)}`
+    : `../viewer/?book=${encodeURIComponent(book.slug)}`;
   el.readerTitle.textContent = `${book.title} — ${book.category || "General"}`;
   el.readerFrame.src = url;
   el.readerFullLink.href = fullUrl;
@@ -226,6 +230,35 @@ async function init() {
   } catch (err) {
     realBooks = [];
     el.emptyText.textContent = `Could not load books/index.json (${err instanceof Error ? err.message : err}). Run \`flipbook index\`.`;
+  }
+
+  // Merge zero-upload books saved in this browser via `/make/` (IndexedDB)
+  try {
+    const { listLocalBooks } = await import("../../../viewer/src/js/modules/local-preview.js");
+    const localRows = await listLocalBooks();
+    const serverSlugs = new Set(realBooks.map((b) => b.slug));
+    const localEntries = localRows
+      .filter((row) => row.manifest && !serverSlugs.has(row.slug))
+      .map((row) => {
+        const m = row.manifest;
+        const thumbBlob = row.thumbsBlobs?.["1"] || row.pagesBlobs?.["1"] || null;
+        return {
+          slug: row.slug,
+          title: m.title || row.slug,
+          category: "My Local Books",
+          page_count: m.page_count || 0,
+          page_w: m.page_w || 595,
+          page_h: m.page_h || 842,
+          cover_thumb_url: thumbBlob ? URL.createObjectURL(thumbBlob) : null,
+          accent_color: m.branding?.accent_color || "#10b981",
+          bg_color: m.branding?.bg_color || "#064e3b",
+          tags: ["local", "on-device"],
+          isLocal: true,
+        };
+      });
+    realBooks = [...localEntries, ...realBooks];
+  } catch {
+    // IndexedDB unavailable (e.g. strict private browsing); ignore gracefully
   }
 
   renderCategories();

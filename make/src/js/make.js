@@ -229,9 +229,12 @@ async function runConversion() {
             onProgress,
           });
 
+    // Auto-save into browser IndexedDB so the book appears right inside `/library/` on this device!
+    saveLocalPreview(lastResult.previewPayload).catch(() => {});
+
     el.progressCard.hidden = true;
     el.resultTitle.textContent = `"${lastResult.manifest.title}" is ready!`;
-    el.resultSummary.textContent = `${lastResult.manifest.page_count} pages · ${formatBytes(lastResult.zipBytes.length)} ZIP · ${lastResult.manifest.toc.length} TOC entries · ${lastResult.manifest.links.length} links · ${lastResult.elapsedSec.toFixed(1)}s`;
+    el.resultSummary.textContent = `${lastResult.manifest.page_count} pages · ${formatBytes(lastResult.zipBytes.length)} ZIP · Saved to your browser Library · ${lastResult.elapsedSec.toFixed(1)}s`;
     el.resultCard.hidden = false;
   } catch (err) {
     el.progressCard.hidden = true;

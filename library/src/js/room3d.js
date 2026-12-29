@@ -287,9 +287,10 @@ export class LibraryRoom3D {
         hoverZ: baseZ + 0.28,
       };
 
-      // Lazy-load real WebP cover texture for real books
-      if (!book.isSynthetic && book.cover_thumb) {
-        this.textureLoader.load(`${this.booksBaseUrl}/${book.cover_thumb}`, (tex) => {
+      // Lazy-load real WebP cover texture for real & local IndexedDB books
+      const thumbSrc = book.cover_thumb_url || (book.cover_thumb ? `${this.booksBaseUrl}/${book.cover_thumb}` : null);
+      if (!book.isSynthetic && thumbSrc) {
+        this.textureLoader.load(thumbSrc, (tex) => {
           if (this.disposed) {
             tex.dispose();
             return;

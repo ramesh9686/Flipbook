@@ -254,7 +254,8 @@ class FlipbookApp {
       } else if (params.get("preview") === "local") {
         // Optional Phase C hook: load a zero-upload book straight from IndexedDB
         const { loadLocalPreview } = await import("./modules/local-preview.js");
-        const local = await loadLocalPreview();
+        const localSlug = params.get("slug") || null;
+        const local = await loadLocalPreview(localSlug);
         if (!local?.manifest) {
           throw new Error("No local preview found. Convert a PDF or images in /make/ first.");
         }

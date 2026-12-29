@@ -57,7 +57,7 @@ export function renderGrid2D(container, books, { booksBaseUrl, onSelect }) {
         coverWrap.appendChild(fake);
       } else {
         const img = document.createElement("img");
-        img.src = `${booksBaseUrl}/${book.cover_thumb}`;
+        img.src = book.cover_thumb_url || `${booksBaseUrl}/${book.cover_thumb}`;
         img.alt = book.title;
         img.loading = "lazy";
         img.decoding = "async";
