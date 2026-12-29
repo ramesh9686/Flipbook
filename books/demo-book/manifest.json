@@ -117,7 +117,7 @@
       {
         "page": 1,
         "type": "link-card",
-        "src": "http://localhost:8765/library/",
+        "src": "https://flipbook.ramesh13.online/library/",
         "bbox": [
           0.12,
           0.72,
