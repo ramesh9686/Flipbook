@@ -132,6 +132,7 @@ def _bundle_viewer_js(
     order = [
         "audio.js",
         "bookmarks.js",
+        "i18n.js",
         "lazy-loader.js",
         "search.js",
         "settings.js",

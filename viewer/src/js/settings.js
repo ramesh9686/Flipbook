@@ -48,6 +48,9 @@ export const DEFAULT_SETTINGS = {
   direction: "ltr",
   flipSpeed: "smooth",
   wheelAction: "zoom",
+  soundPack: "paper", // "paper" | "magazine" | "hardcover"
+  ambientMode: "off", // "off" | "rain" | "wind" | "fireplace"
+  language: "en", // "en" | "hi" | "ta" | "es" | "ar"
   showLinkHints: false,
   autoplaySpeedMs: 4200,
   autoplayLoop: false,

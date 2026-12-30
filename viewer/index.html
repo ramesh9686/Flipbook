@@ -201,8 +201,10 @@
       <div id="zoom-viewport" class="zoom-viewport" aria-label="Flipbook canvas">
         <div id="zoom-target" class="zoom-target">
           <div id="book-shell" class="book-shell">
+            <div id="paper-edge-left" class="paper-edge paper-edge-left" aria-hidden="true"></div>
             <div id="flipbook" class="flipbook-mount" aria-label="Flipbook pages"></div>
             <div id="spine-shadow" class="spine-shadow" aria-hidden="true"></div>
+            <div id="paper-edge-right" class="paper-edge paper-edge-right" aria-hidden="true"></div>
           </div>
         </div>
 
@@ -479,6 +481,36 @@
           </div>
         </section>
 
+        <section class="settings-section">
+          <h3 class="settings-label">Language</h3>
+          <select id="select-language" class="ra-select w-full" aria-label="Viewer interface language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="es">Español (Spanish)</option>
+            <option value="ar">العربية (Arabic · RTL)</option>
+          </select>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-label">Page-Turn Sound Pack</h3>
+          <div class="segmented" data-setting="soundPack">
+            <button type="button" data-value="paper">Soft Paper</button>
+            <button type="button" data-value="magazine">Magazine</button>
+            <button type="button" data-value="hardcover">Hardcover</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-label">Ambient Reading Audio</h3>
+          <div class="segmented" data-setting="ambientMode">
+            <button type="button" data-value="off">Off</button>
+            <button type="button" data-value="rain">Rain</button>
+            <button type="button" data-value="wind">Wind</button>
+            <button type="button" data-value="fireplace">Fireplace</button>
+          </div>
+        </section>
+
         <section class="settings-section toggles-section">
           <label class="toggle-row">
             <span>Loop autoplay at end</span>
@@ -665,6 +697,16 @@
 
     <!-- Dedicated Print Container -->
     <div id="print-root" class="print-root" aria-hidden="true"></div>
+
+    <!-- Reading Progress Resume Pill -->
+    <div id="resume-pill" class="resume-pill" role="status" hidden>
+      <span id="resume-text">Continue where you left off?</span>
+      <button id="btn-resume-go" type="button" class="mini-upload-btn">Resume</button>
+      <button id="btn-resume-dismiss" type="button" class="mini-icon-btn" aria-label="Dismiss resume prompt">×</button>
+    </div>
+
+    <!-- Optional Client Branding Floating Action Button -->
+    <a id="branding-cta" class="branding-cta" target="_blank" rel="noopener noreferrer" hidden></a>
 
     <!-- Toast Notification -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

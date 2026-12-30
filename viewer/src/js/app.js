@@ -4,6 +4,7 @@
  */
 import { FlipAudio } from "./audio.js";
 import { BookmarkStore, renderBookmarks } from "./bookmarks.js";
+import { applyLanguage, t } from "./i18n.js";
 import { PageLazyLoader } from "./lazy-loader.js";
 import { BookSearchIndex } from "./search.js";
 import {
@@ -88,6 +89,8 @@ class FlipbookApp {
       zoomViewport: document.getElementById("zoom-viewport"),
       zoomTarget: document.getElementById("zoom-target"),
       bookShell: document.getElementById("book-shell"),
+      paperEdgeLeft: document.getElementById("paper-edge-left"),
+      paperEdgeRight: document.getElementById("paper-edge-right"),
       flipbookMount: document.getElementById("flipbook"),
       loading: document.getElementById("loading-overlay"),
       error: document.getElementById("error-overlay"),
@@ -161,6 +164,12 @@ class FlipbookApp {
       btnUploadBg: document.getElementById("btn-upload-bg"),
       inputUploadBg: document.getElementById("input-upload-bg"),
       btnReplayDrop: document.getElementById("btn-replay-drop"),
+      selectLanguage: document.getElementById("select-language"),
+      resumePill: document.getElementById("resume-pill"),
+      resumeText: document.getElementById("resume-text"),
+      btnResumeGo: document.getElementById("btn-resume-go"),
+      btnResumeDismiss: document.getElementById("btn-resume-dismiss"),
+      brandingCta: document.getElementById("branding-cta"),
       accentRow: document.getElementById("accent-row"),
       toggleLoop: document.getElementById("toggle-loop"),
       toggleLinkHints: document.getElementById("toggle-link-hints"),
@@ -301,6 +310,9 @@ class FlipbookApp {
       this._initPageFlip(parseHashPage(this.manifest.page_count));
       this.el.loading.hidden = true;
       this._playDropAnimation();
+      this._applyBrandingCta();
+      this._maybeShowResumePill();
+      applyLanguage(this.settings.language || "en");
 
       // Optional A1 PWA module: lazy-load ONLY when explicitly enabled in manifest.features.pwa
       if (!this.embedded && this.manifest.features?.pwa === true) {
@@ -534,6 +546,15 @@ class FlipbookApp {
             if (value === "table") this._playDropAnimation();
             return;
           }
+          if (key === "soundPack") {
+            this.audio.setPack(value);
+            return;
+          }
+          if (key === "ambientMode") {
+            this.audio.setAmbient(value);
+            showToast(value === "off" ? "Ambient audio off" : `Ambient: ${value}`);
+            return;
+          }
           if (this.manifest) {
             applyVisualSettings(this.settings, this.manifest.branding || {});
             this._initPageFlip(this.currentPage);
@@ -560,6 +581,24 @@ class FlipbookApp {
     this.el.btnReplayDrop?.addEventListener("click", () => {
       this._playDropAnimation();
     });
+
+    if (this.el.selectLanguage) {
+      this.el.selectLanguage.value = this.settings.language || "en";
+      this.el.selectLanguage.addEventListener("change", () => {
+        const lang = this.el.selectLanguage.value;
+        this.settings.language = lang;
+        const meta = applyLanguage(lang);
+        if (meta.dir === "rtl" && this.settings.direction !== "rtl") {
+          this.settings.direction = "rtl";
+          saveSettings(this.settings);
+          this._syncCustomizeUI();
+          if (this.manifest) this._initPageFlip(this.currentPage);
+        } else {
+          saveSettings(this.settings);
+        }
+        showToast(`Language: ${meta.label}`);
+      });
+    }
 
     this.el.btnResetSettings.addEventListener("click", () => {
       this.settings = resetSettings();
@@ -598,6 +637,9 @@ class FlipbookApp {
     this.el.toggleLoop.checked = Boolean(this.settings.autoplayLoop);
     this.el.toggleLinkHints.checked = Boolean(this.settings.showLinkHints);
     this.el.toggleSoundSetting.checked = Boolean(this.audio.enabled);
+    if (this.el.selectLanguage) {
+      this.el.selectLanguage.value = this.settings.language || "en";
+    }
   }
 
   _pageToFlipIndex(pageNum) {
@@ -864,10 +906,18 @@ class FlipbookApp {
     this.el.btnNextSide.disabled = isRtl ? atStart : atEnd;
 
     this._updateSpreadShadow();
+    this._updatePaperEdges(visible, total);
     this.lazyLoader.loadWindow(clamped, this.pageElements);
     updateActiveToc(this.el.tocContainer, clamped);
     updateActiveThumbnail(this.el.thumbStrip, visible);
     this._refreshBookmarksUI();
+    try {
+      if (this.config?.slug) {
+        localStorage.setItem(`flipbook-progress-${this.config.slug}`, String(clamped));
+      }
+    } catch {
+      // Ignore storage limits
+    }
     if (this.textView && !this.el.textViewOverlay.hidden) {
       this.textView.update(visible);
     }
@@ -915,6 +965,66 @@ class FlipbookApp {
     this.zoomPan.reset();
     if (this.settings.direction === "rtl") this.pageFlip.flipNext();
     else this.pageFlip.flipPrev();
+  }
+
+  _updatePaperEdges(visible, total) {
+    if (!this.el.paperEdgeLeft || !this.el.paperEdgeRight) return;
+    if (total <= 1) {
+      this.el.paperEdgeLeft.style.width = "0px";
+      this.el.paperEdgeRight.style.width = "0px";
+      return;
+    }
+    const maxEdge = Math.min(18, Math.max(6, Math.round(total * 0.18)));
+    const leftRatio = Math.max(0, (visible[0] - 1) / Math.max(1, total - 1));
+    const rightRatio = Math.max(0, (total - visible[visible.length - 1]) / Math.max(1, total - 1));
+    this.el.paperEdgeLeft.style.width = `${Math.round(leftRatio * maxEdge)}px`;
+    this.el.paperEdgeRight.style.width = `${Math.round(rightRatio * maxEdge)}px`;
+  }
+
+  _applyBrandingCta() {
+    const cta = this.manifest?.branding?.cta;
+    if (cta?.label && cta?.url && this.el.brandingCta) {
+      const safe = safeExternalUrl(cta.url);
+      if (safe) {
+        this.el.brandingCta.href = safe;
+        this.el.brandingCta.textContent = cta.label;
+        if (cta.color) this.el.brandingCta.style.background = cta.color;
+        this.el.brandingCta.hidden = false;
+      }
+    }
+    const favicon = this.manifest?.branding?.favicon;
+    if (favicon) {
+      let link = document.querySelector("link[rel='icon']");
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = "icon";
+        document.head.appendChild(link);
+      }
+      link.href = /^https?:\/\//i.test(favicon) ? favicon : `${this.config.bookUrl}/${favicon}`;
+    }
+  }
+
+  _maybeShowResumePill() {
+    if (window.location.hash || !this.el.resumePill || !this.config?.slug) return;
+    try {
+      const saved = Number(localStorage.getItem(`flipbook-progress-${this.config.slug}`) || 0);
+      if (saved > 1 && saved <= this.manifest.page_count && saved !== this.currentPage) {
+        const lang = this.settings.language || "en";
+        this.el.resumeText.textContent = t(lang, "continueOn", { p: saved });
+        this.el.btnResumeGo.textContent = t(lang, "resumeBtn");
+        this.el.btnResumeDismiss.setAttribute("aria-label", t(lang, "dismissBtn"));
+        this.el.resumePill.hidden = false;
+        this.el.btnResumeGo.onclick = () => {
+          this.el.resumePill.hidden = true;
+          this.goToPage(saved);
+        };
+        this.el.btnResumeDismiss.onclick = () => {
+          this.el.resumePill.hidden = true;
+        };
+      }
+    } catch {
+      // Ignore storage limits
+    }
   }
 
   _playDropAnimation() {

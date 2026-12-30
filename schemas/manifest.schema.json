@@ -128,7 +128,17 @@
       "properties": {
         "logo": { "type": ["string", "null"] },
         "bg_color": { "type": ["string", "null"] },
-        "accent_color": { "type": ["string", "null"] }
+        "accent_color": { "type": ["string", "null"] },
+        "favicon": { "type": ["string", "null"] },
+        "cta": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string" },
+            "url": { "type": "string" },
+            "color": { "type": ["string", "null"] }
+          }
+        }
       }
     },
     "features": {
@@ -153,7 +163,7 @@
               "page": { "type": "integer", "minimum": 1 },
               "type": {
                 "type": "string",
-                "enum": ["chart", "table", "globe", "video", "gif", "audio", "link-card"]
+                "enum": ["chart", "table", "globe", "video", "gif", "audio", "link-card", "hotspot", "slideshow"]
               },
               "src": { "type": "string", "minLength": 1 },
               "bbox": {

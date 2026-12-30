@@ -72,7 +72,12 @@
   "branding": {
     "logo": null,
     "bg_color": "#0f172a",
-    "accent_color": "#3b82f6"
+    "accent_color": "#3b82f6",
+    "cta": {
+      "label": "3D Library",
+      "url": "https://flipbook.ramesh13.online/library/",
+      "color": "#2563eb"
+    }
   },
   "page_sizes": [
     {
@@ -116,18 +121,18 @@
     "overlays": [
       {
         "page": 1,
-        "type": "link-card",
+        "type": "hotspot",
         "src": "https://flipbook.ramesh13.online/library/",
         "bbox": [
+          0.8,
+          0.22,
           0.12,
-          0.72,
-          0.76,
-          0.14
+          0.08
         ],
         "config": {
-          "title": "Explore 3D Library ->",
-          "subtitle": "Browse 1,000+ books by category",
-          "accent": "#3b82f6"
+          "title": "Interactive Hotspot Pin",
+          "body": "Tap any pulsing + pin to show product specs, prices, FAQs, or links right on the page!",
+          "ctaLabel": "Open 3D Library ->"
         }
       },
       {

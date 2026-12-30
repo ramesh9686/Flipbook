@@ -530,6 +530,105 @@ function renderLinkCard(host, { src, config = {} }) {
   host.appendChild(a);
 }
 
+function renderHotspot(host, { src, config = {} }) {
+  host.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "lo-hotspot-wrap";
+
+  const pin = document.createElement("button");
+  pin.type = "button";
+  pin.className = "lo-hotspot-pin";
+  pin.textContent = config.symbol || "+";
+  pin.setAttribute("aria-label", config.title || "Interactive hotspot");
+  pin.setAttribute("aria-expanded", "false");
+
+  const pop = document.createElement("div");
+  pop.className = "lo-hotspot-pop";
+  pop.hidden = true;
+
+  const h = document.createElement("strong");
+  h.textContent = config.title || "Details";
+  const body = document.createElement("p");
+  body.textContent = config.body || "";
+  pop.append(h, body);
+
+  if (src && (/^https?:\/\//i.test(src) || /^mailto:/i.test(src) || /^tel:/i.test(src))) {
+    const link = document.createElement("a");
+    link.href = src;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "lo-hotspot-link";
+    link.textContent = config.ctaLabel || "Learn more →";
+    link.addEventListener("click", (e) => e.stopPropagation());
+    pop.appendChild(link);
+  }
+
+  pin.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const willOpen = pop.hidden;
+    pop.hidden = !willOpen;
+    pin.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  wrap.append(pin, pop);
+  host.appendChild(wrap);
+}
+
+function renderSlideshow(host, { src, bookUrl, embedded, config = {} }) {
+  const images = Array.isArray(config.images) ? config.images : [];
+  host.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "lo-card lo-slideshow-card";
+  if (!images.length) {
+    card.textContent = src || "No slideshow images";
+    host.appendChild(card);
+    return;
+  }
+
+  let idx = 0;
+  const img = document.createElement("img");
+  img.className = "lo-slide-img";
+  const caption = document.createElement("div");
+  caption.className = "lo-slide-caption";
+  const nav = document.createElement("div");
+  nav.className = "lo-slide-nav";
+  const prev = document.createElement("button");
+  prev.type = "button";
+  prev.textContent = "‹";
+  prev.setAttribute("aria-label", "Previous slide");
+  const next = document.createElement("button");
+  next.type = "button";
+  next.textContent = "›";
+  next.setAttribute("aria-label", "Next slide");
+  const dots = document.createElement("span");
+  dots.className = "lo-slide-dots";
+
+  function update() {
+    const item = images[idx];
+    const srcVal = typeof item === "string" ? item : item.src;
+    img.src = safeMediaSrc({ src: srcVal, bookUrl, embedded });
+    img.alt = typeof item === "object" && item.caption ? item.caption : `Slide ${idx + 1}`;
+    caption.textContent = typeof item === "object" && item.caption ? item.caption : `${idx + 1} / ${images.length}`;
+    dots.textContent = images.map((_, i) => (i === idx ? "●" : "○")).join(" ");
+  }
+
+  prev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    idx = (idx - 1 + images.length) % images.length;
+    update();
+  });
+  next.addEventListener("click", (e) => {
+    e.stopPropagation();
+    idx = (idx + 1) % images.length;
+    update();
+  });
+
+  nav.append(prev, dots, next);
+  card.append(img, caption, nav);
+  host.appendChild(card);
+  update();
+}
+
 export async function mountPageOverlays({ pageElements, overlays, bookUrl, embedded }) {
   for (const ov of overlays || []) {
     const pageEl = pageElements.get(Number(ov.page));
@@ -556,6 +655,10 @@ export async function mountPageOverlays({ pageElements, overlays, bookUrl, embed
         renderAudio(host, { src: ov.src, bookUrl, embedded, config: ov.config });
       } else if (ov.type === "link-card") {
         renderLinkCard(host, { src: ov.src, config: ov.config });
+      } else if (ov.type === "hotspot") {
+        renderHotspot(host, { src: ov.src, config: ov.config });
+      } else if (ov.type === "slideshow") {
+        renderSlideshow(host, { src: ov.src, bookUrl, embedded, config: ov.config });
       } else {
         const data = await fetchOverlayData({
           src: ov.src,

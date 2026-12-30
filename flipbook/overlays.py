@@ -11,8 +11,12 @@ from flipbook.exceptions import ValidationError
 from flipbook.pipeline import atomic_write_json
 from flipbook.validation import ensure_within_directory
 
-OverlayType = Literal["chart", "table", "globe", "video", "gif", "audio", "link-card"]
-VALID_OVERLAY_TYPES = frozenset({"chart", "table", "globe", "video", "gif", "audio", "link-card"})
+OverlayType = Literal[
+    "chart", "table", "globe", "video", "gif", "audio", "link-card", "hotspot", "slideshow"
+]
+VALID_OVERLAY_TYPES = frozenset(
+    {"chart", "table", "globe", "video", "gif", "audio", "link-card", "hotspot", "slideshow"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,8 +63,8 @@ def validate_overlay_src(book_dir: Path, src: str, overlay_type: str = "") -> tu
     if lower.startswith(("javascript:", "data:", "vbscript:")):
         raise ValidationError(f"Disallowed URI scheme in overlay --src '{src}'.")
 
-    # Allow safe external HTTPS/HTTP/mailto/tel URLs for video & link-card overlays
-    if overlay_type in {"video", "link-card"} and lower.startswith(
+    # Allow safe external HTTPS/HTTP/mailto/tel URLs for video, link-card, hotspot & slideshow
+    if overlay_type in {"video", "link-card", "hotspot"} and lower.startswith(
         ("http://", "https://", "mailto:", "tel:")
     ):
         return cleaned, True
