@@ -13,6 +13,7 @@ import {
   getFlipDurationMs,
   loadSettings,
   resetSettings,
+  saveCustomBgDataUrl,
   saveSettings,
 } from "./settings.js";
 import {
@@ -157,6 +158,8 @@ class FlipbookApp {
 
       drawerSettings: document.getElementById("drawer-settings"),
       presetGrid: document.getElementById("preset-grid"),
+      btnUploadBg: document.getElementById("btn-upload-bg"),
+      inputUploadBg: document.getElementById("input-upload-bg"),
       accentRow: document.getElementById("accent-row"),
       toggleLoop: document.getElementById("toggle-loop"),
       toggleLinkHints: document.getElementById("toggle-link-hints"),
@@ -420,7 +423,7 @@ class FlipbookApp {
   }
 
   _renderCustomizeControls() {
-    // Background scene presets
+    // 20 Real-World Scene photo presets
     this.el.presetGrid.innerHTML = "";
     for (const preset of BG_PRESETS) {
       const btn = document.createElement("button");
@@ -429,23 +432,59 @@ class FlipbookApp {
       btn.dataset.preset = preset.id;
       const swatch = document.createElement("span");
       swatch.className = "preset-swatch";
-      if (preset.background) {
-        swatch.style.background = preset.background;
-        if (preset.backgroundSize) swatch.style.backgroundSize = "12px 12px, 12px 12px, auto";
+      if (!this.embedded) {
+        const img = document.createElement("img");
+        img.src = `./backgrounds/thumbs/${preset.id}.webp`;
+        img.alt = preset.label;
+        img.loading = "lazy";
+        img.decoding = "async";
+        swatch.appendChild(img);
       } else {
-        swatch.style.background = `radial-gradient(circle at 25% 25%, ${preset.glowA}, ${preset.bg} 75%)`;
+        swatch.style.background = preset.bg;
       }
       const name = document.createElement("span");
       name.textContent = preset.label;
       btn.append(swatch, name);
       btn.addEventListener("click", () => {
         this.settings.preset = preset.id;
+        this.settings.useCustomBg = false;
         saveSettings(this.settings);
         applyVisualSettings(this.settings, this.manifest?.branding || {});
         this._syncCustomizeUI();
       });
       this.el.presetGrid.appendChild(btn);
     }
+
+    // Custom background photo upload (compressed & stored locally in localStorage)
+    this.el.btnUploadBg?.addEventListener("click", () => this.el.inputUploadBg?.click());
+    this.el.inputUploadBg?.addEventListener("change", () => {
+      const file = this.el.inputUploadBg.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 1280;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/webp", 0.72);
+          if (saveCustomBgDataUrl(dataUrl)) {
+            this.settings.useCustomBg = true;
+            saveSettings(this.settings);
+            applyVisualSettings(this.settings, this.manifest?.branding || {});
+            this._syncCustomizeUI();
+            showToast("Custom background applied!");
+          } else {
+            showToast("Image too large for browser storage. Try a smaller photo.");
+          }
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
 
     // Accent swatches
     this.el.accentRow.innerHTML = "";
@@ -1288,11 +1327,12 @@ class FlipbookApp {
   }
 
   _bindGlobalControls() {
-    // Theme toggle stays synced with Customize preset state
+    // Theme toggle switches between Walnut Desk (dark) and Scandi Studio (light)
     this.el.btnTheme.addEventListener("click", () => {
       setTimeout(() => {
         const nextTheme = document.documentElement.dataset.theme;
-        this.settings.preset = nextTheme === "light" ? "linen" : "obsidian";
+        this.settings.preset = nextTheme === "light" ? "scandi-studio" : "walnut-desk";
+        this.settings.useCustomBg = false;
         saveSettings(this.settings);
         applyVisualSettings(this.settings, this.manifest?.branding || {});
         this._syncCustomizeUI();

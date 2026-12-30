@@ -403,7 +403,11 @@
       </div>
       <div class="drawer-body settings-body">
         <section class="settings-section">
-          <h3 class="settings-label">Background Scene</h3>
+          <div class="settings-label-row">
+            <h3 class="settings-label">Real-World Scene</h3>
+            <button id="btn-upload-bg" type="button" class="mini-upload-btn" title="Use your own background photo">+ Upload</button>
+            <input id="input-upload-bg" type="file" accept="image/*" hidden />
+          </div>
           <div id="preset-grid" class="preset-grid"></div>
         </section>
 

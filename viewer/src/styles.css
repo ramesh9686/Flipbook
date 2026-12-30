@@ -80,7 +80,10 @@ body {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: var(--stage-bg);
+  background-color: var(--stage-bg);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   transition: background-color 350ms ease;
 }
 
@@ -88,7 +91,7 @@ body {
   position: absolute;
   border-radius: 9999px;
   filter: blur(110px);
-  opacity: 0.9;
+  opacity: 0.25;
   transform: translate3d(0, 0, 0);
 }
 
@@ -1416,11 +1419,32 @@ body.show-link-hints .pdf-link-hotspot {
   color: var(--text-muted);
 }
 
+.settings-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mini-upload-btn {
+  padding: 3px 9px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-highlight);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.mini-upload-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .preset-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  max-height: 290px;
+  max-height: 310px;
   overflow-y: auto;
   padding-right: 4px;
   scrollbar-width: thin;
@@ -1428,16 +1452,17 @@ body.show-link-hints .pdf-link-hotspot {
 .preset-btn {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 6px;
+  align-items: stretch;
+  gap: 4px;
+  padding: 5px;
   border-radius: 10px;
   border: 1.5px solid var(--glass-border);
   background: var(--glass-highlight);
   color: var(--text-secondary);
-  font-size: 0.72rem;
-  font-weight: 550;
+  font-size: 0.71rem;
+  font-weight: 600;
   cursor: pointer;
+  text-align: center;
   transition: transform 120ms ease, border-color 140ms ease;
 }
 .preset-btn:hover { transform: translateY(-1px); }
@@ -1448,9 +1473,17 @@ body.show-link-hints .pdf-link-hotspot {
 }
 .preset-swatch {
   width: 100%;
-  height: 26px;
+  aspect-ratio: 16 / 9;
   border-radius: 6px;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
+  display: block;
+}
+.preset-swatch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .accent-row {
