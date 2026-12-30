@@ -1,6 +1,7 @@
 @import "../../viewer/node_modules/tailwindcss/index.css";
 
 :root {
+  color-scheme: dark;
   --accent: #3b82f6;
   --accent-soft: rgba(59, 130, 246, 0.16);
   --danger: #ef4444;
@@ -10,15 +11,26 @@
   --border: rgba(255, 255, 255, 0.11);
   --text: #f1f5f9;
   --muted: rgba(148, 163, 184, 0.88);
+  --option-bg: #111827;
+  --option-text: #f1f5f9;
 }
 
 html[data-theme="light"] {
+  color-scheme: light;
   --bg: #edeae2;
   --panel: rgba(255, 255, 255, 0.94);
   --surface: rgba(15, 23, 42, 0.05);
   --border: rgba(15, 23, 42, 0.12);
   --text: #0f172a;
   --muted: rgba(71, 85, 105, 0.9);
+  --option-bg: #ffffff;
+  --option-text: #0f172a;
+}
+
+select option,
+select optgroup {
+  background-color: var(--option-bg);
+  color: var(--option-text);
 }
 
 * { box-sizing: border-box; }
@@ -72,6 +84,8 @@ html, body {
 }
 
 .ed-select, .ed-input {
+  width: 100%;
+  min-width: 0;
   height: 32px;
   padding: 0 9px;
   border-radius: 8px;
@@ -80,6 +94,7 @@ html, body {
   color: var(--text);
   font-size: 0.8rem;
 }
+#book-select { width: auto; max-width: 280px; }
 .ed-select-sm { height: 28px; width: 64px; }
 textarea.ed-input { height: auto; padding: 8px; resize: vertical; }
 .ed-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; }
@@ -339,19 +354,20 @@ html[data-theme="light"] .moon-icon { display: block; }
 
 .ed-form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 .ed-col-2 { grid-column: span 2; }
 .ed-bbox-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 .ed-field {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 .ed-field > span { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
 
@@ -370,6 +386,8 @@ html[data-theme="light"] .moon-icon { display: block; }
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
 }
 .ed-template-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
 .ed-sub-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
