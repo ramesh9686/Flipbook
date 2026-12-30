@@ -736,6 +736,125 @@ function renderAnimationBlock(host, { src, bookUrl, embedded, config = {} }) {
   host.appendChild(card);
 }
 
+/* -------------------------------------------------------------------------- */
+/* Invisible Clickable Zone (`type: "hotspot-zone"`) over printed PDF art     */
+/* -------------------------------------------------------------------------- */
+function showZoneModal({ title, bodyEl }) {
+  const existing = document.getElementById("lo-zone-modal");
+  if (existing) existing.remove();
+
+  const backdrop = document.createElement("div");
+  backdrop.id = "lo-zone-modal";
+  backdrop.className = "lo-zone-backdrop";
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+  backdrop.setAttribute("aria-label", title || "Details");
+
+  const card = document.createElement("div");
+  card.className = "lo-zone-modal-card";
+  const head = document.createElement("div");
+  head.className = "lo-zone-modal-head";
+  const h = document.createElement("strong");
+  h.textContent = title || "Details";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "lo-zone-close";
+  close.textContent = "×";
+  close.setAttribute("aria-label", "Close popup");
+  head.append(h, close);
+  card.append(head, bodyEl);
+  backdrop.appendChild(card);
+
+  const dismiss = () => backdrop.remove();
+  close.addEventListener("click", dismiss);
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) dismiss();
+  });
+  window.addEventListener(
+    "keydown",
+    function onKey(e) {
+      if (e.key === "Escape") {
+        dismiss();
+        window.removeEventListener("keydown", onKey);
+      }
+    }
+  );
+  document.body.appendChild(backdrop);
+}
+
+function renderHotspotZone(host, { src, bookUrl, embedded, config = {} }) {
+  host.innerHTML = "";
+  const action = String(config.action || "url").toLowerCase();
+  const effect = String(config.effect || "glow").toLowerCase();
+  const color = config.accent || "#3b82f6";
+  const label = config.label || config.title || "Interactive area";
+
+  const isUrl = action === "url" && /^https?:\/\/|^mailto:|^tel:/i.test(src || "");
+  const trigger = document.createElement(isUrl ? "a" : "button");
+  trigger.className = `lo-zone lo-zone-fx-${effect}`;
+  trigger.style.setProperty("--zone-accent", color);
+  trigger.setAttribute("aria-label", label);
+  if (config.label || config.title) trigger.title = label;
+
+  if (isUrl) {
+    trigger.href = src;
+    if (/^https?:\/\//i.test(src)) {
+      trigger.target = "_blank";
+      trigger.rel = "noopener noreferrer";
+    }
+    trigger.addEventListener("click", (e) => e.stopPropagation());
+  } else {
+    trigger.type = "button";
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (action === "goto") {
+        const pageNum = Math.max(1, parseInt(config.targetPage || src.replace(/\D+/g, ""), 10) || 1);
+        window.dispatchEvent(new CustomEvent("flipbook:goto-page", { detail: { page: pageNum } }));
+      } else if (action === "copy") {
+        const text = config.copyText || src || "";
+        navigator.clipboard?.writeText(text).catch(() => {});
+        const note = document.createElement("span");
+        note.className = "lo-zone-toast";
+        note.textContent = `Copied: ${text.slice(0, 32)}`;
+        trigger.appendChild(note);
+        window.setTimeout(() => note.remove(), 1400);
+      } else if (action === "audio") {
+        const a = new Audio(safeMediaSrc({ src, bookUrl, embedded }));
+        a.play().catch(() => {});
+      } else if (action === "popup-video") {
+        const body = document.createElement("div");
+        body.className = "lo-zone-video-wrap";
+        renderVideo(body, { src, bookUrl, embedded, config });
+        showZoneModal({ title: config.title || label, bodyEl: body });
+      } else if (action === "popup-html") {
+        const body = document.createElement("div");
+        body.className = "lo-zone-html-wrap";
+        renderHtmlBlock(body, { config });
+        showZoneModal({ title: config.title || label, bodyEl: body });
+      } else {
+        // Default popup-info
+        const body = document.createElement("div");
+        body.className = "lo-zone-info-body";
+        const p = document.createElement("p");
+        p.textContent = config.body || "";
+        body.appendChild(p);
+        if (config.ctaUrl && /^https?:\/\//i.test(config.ctaUrl)) {
+          const a = document.createElement("a");
+          a.href = config.ctaUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.className = "lo-zone-cta";
+          a.textContent = config.ctaLabel || "Open Link →";
+          body.appendChild(a);
+        }
+        showZoneModal({ title: config.title || label, bodyEl: body });
+      }
+    });
+  }
+
+  host.appendChild(trigger);
+}
+
 export async function mountPageOverlays({ pageElements, overlays, bookUrl, embedded }) {
   for (const ov of overlays || []) {
     const pageEl = pageElements.get(Number(ov.page));
@@ -764,6 +883,8 @@ export async function mountPageOverlays({ pageElements, overlays, bookUrl, embed
         renderLinkCard(host, { src: ov.src, config: ov.config });
       } else if (ov.type === "hotspot") {
         renderHotspot(host, { src: ov.src, config: ov.config });
+      } else if (ov.type === "hotspot-zone") {
+        renderHotspotZone(host, { src: ov.src, bookUrl, embedded, config: ov.config });
       } else if (ov.type === "slideshow") {
         renderSlideshow(host, { src: ov.src, bookUrl, embedded, config: ov.config });
       } else if (ov.type === "html") {

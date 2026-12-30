@@ -309,6 +309,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "audio",
             "link-card",
             "hotspot",
+            "hotspot-zone",
             "slideshow",
             "html",
             "animation",

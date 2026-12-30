@@ -151,3 +151,18 @@ def test_html_and_animation_overlays_schema_and_sandbox(uniform_pdf: Path, tmp_p
     assert "renderAnimationBlock" in ov_js
     app_js = (REPO_ROOT / "viewer" / "src" / "js" / "app.js").read_text(encoding="utf-8")
     assert 'params.get("draft") === "1"' in app_js
+    assert "flipbook:goto-page" in app_js
+
+    # Verify invisible hotspot-zone validates & renders transparently with effects
+    add_overlay(
+        res.output_dir,
+        page=1,
+        overlay_type="hotspot-zone",
+        src="inline:zone",
+        bbox=[0.2, 0.5, 0.3, 0.12],
+        config={"action": "goto", "effect": "shimmer", "targetPage": 2, "label": "Jump p.2"},
+    )
+    manifest2 = json.loads(res.manifest_path.read_text(encoding="utf-8"))
+    assert list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(manifest2)) == []
+    assert "renderHotspotZone" in ov_js
+    assert "lo-zone-fx-" in ov_js

@@ -66,7 +66,8 @@
           </div>
           <span class="ed-hint">Drag empty space to draw · Drag box to move · Corner handle to resize</span>
           <div class="ed-quick-group">
-            <button id="btn-add-html" type="button" class="ed-btn ed-btn-accent" title="Add custom HTML container">+ HTML</button>
+            <button id="btn-add-zone" type="button" class="ed-btn ed-btn-accent" title="Add invisible clickable container over printed PDF art">+ Invisible Zone</button>
+            <button id="btn-add-html" type="button" class="ed-btn" title="Add custom HTML container">+ HTML</button>
             <button id="btn-add-gallery" type="button" class="ed-btn" title="Add image gallery slideshow">+ Gallery</button>
             <button id="btn-add-anim" type="button" class="ed-btn" title="Add running CSS animation">+ Animation</button>
             <button id="btn-add-video" type="button" class="ed-btn" title="Add YouTube/Vimeo/MP4 video">+ Video</button>
@@ -108,6 +109,51 @@
           <div class="ed-panel-head">
             <h2>Selected Overlay</h2>
             <button id="btn-delete-overlay" type="button" class="ed-btn ed-btn-danger" aria-label="Delete selected overlay">Delete</button>
+          </div>
+
+          <!-- Type-specific: Invisible Clickable Zone (`hotspot-zone`) -->
+          <div id="panel-zone" class="ed-subpanel" hidden>
+            <p class="ed-tip">Transparent in the live viewer so your PDF design stays intact — shows this dashed outline only while editing.</p>
+            <div class="ed-form-grid">
+              <label class="ed-field">
+                <span>Click action</span>
+                <select id="f-zone-action" class="ed-input">
+                  <option value="url">Open URL</option>
+                  <option value="goto">Jump to Page</option>
+                  <option value="popup-info">Info Popup</option>
+                  <option value="popup-video">Video Popup</option>
+                  <option value="popup-html">HTML Popup</option>
+                  <option value="copy">Copy Text / Coupon</option>
+                  <option value="audio">Play Audio</option>
+                </select>
+              </label>
+              <label class="ed-field">
+                <span>Visual effect</span>
+                <select id="f-zone-effect" class="ed-input">
+                  <option value="glow">Hover Glow Ring</option>
+                  <option value="shimmer">Glossy Shimmer Sweep</option>
+                  <option value="border-pulse">Pulsing Outline</option>
+                  <option value="tint">Soft Hover Tint</option>
+                  <option value="none">Pure Invisible (none)</option>
+                </select>
+              </label>
+              <label class="ed-field">
+                <span>Tooltip / Label</span>
+                <input id="f-zone-label" type="text" class="ed-input" placeholder="Click to view specs" />
+              </label>
+              <label class="ed-field">
+                <span>Effect color</span>
+                <input id="f-zone-color" type="color" value="#3b82f6" class="ed-color" />
+              </label>
+              <label class="ed-field ed-col-2">
+                <span>Target Page (for Jump to Page) / Copy Text</span>
+                <input id="f-zone-target" type="text" class="ed-input" placeholder="e.g. 4 or SAVE20" />
+              </label>
+              <label class="ed-field ed-col-2">
+                <span>Popup body text or HTML (for Popup actions)</span>
+                <textarea id="f-zone-body" rows="3" class="ed-input ed-mono" placeholder="Product details or HTML snippet..."></textarea>
+              </label>
+            </div>
           </div>
 
           <!-- Type-specific: Custom HTML Block -->
@@ -187,6 +233,7 @@
             <label class="ed-field">
               <span>Type</span>
               <select id="f-type" class="ed-input">
+                <option value="hotspot-zone">Invisible Zone (over PDF art)</option>
                 <option value="html">Custom HTML Block</option>
                 <option value="slideshow">Image Gallery (Slideshow)</option>
                 <option value="animation">Running Animation</option>
@@ -217,6 +264,51 @@
             <label class="ed-field"><span>Y</span><input id="f-y" type="number" step="0.01" min="0" max="1" class="ed-input" /></label>
             <label class="ed-field"><span>W</span><input id="f-w" type="number" step="0.01" min="0.02" max="1" class="ed-input" /></label>
             <label class="ed-field"><span>H</span><input id="f-h" type="number" step="0.01" min="0.02" max="1" class="ed-input" /></label>
+          </div>
+
+          <!-- Type-specific: Invisible Clickable Zone (`hotspot-zone`) -->
+          <div id="panel-zone" class="ed-subpanel" hidden>
+            <p class="ed-tip">Transparent in the live viewer so your PDF design stays intact — shows this dashed outline only while editing.</p>
+            <div class="ed-form-grid">
+              <label class="ed-field">
+                <span>Click action</span>
+                <select id="f-zone-action" class="ed-input">
+                  <option value="url">Open URL</option>
+                  <option value="goto">Jump to Page</option>
+                  <option value="popup-info">Info Popup</option>
+                  <option value="popup-video">Video Popup</option>
+                  <option value="popup-html">HTML Popup</option>
+                  <option value="copy">Copy Text / Coupon</option>
+                  <option value="audio">Play Audio</option>
+                </select>
+              </label>
+              <label class="ed-field">
+                <span>Visual effect</span>
+                <select id="f-zone-effect" class="ed-input">
+                  <option value="glow">Hover Glow Ring</option>
+                  <option value="shimmer">Glossy Shimmer Sweep</option>
+                  <option value="border-pulse">Pulsing Outline</option>
+                  <option value="tint">Soft Hover Tint</option>
+                  <option value="none">Pure Invisible (none)</option>
+                </select>
+              </label>
+              <label class="ed-field">
+                <span>Tooltip / Label</span>
+                <input id="f-zone-label" type="text" class="ed-input" placeholder="Click to view specs" />
+              </label>
+              <label class="ed-field">
+                <span>Effect color</span>
+                <input id="f-zone-color" type="color" value="#3b82f6" class="ed-color" />
+              </label>
+              <label class="ed-field ed-col-2">
+                <span>Target Page (for Jump to Page) / Copy Text</span>
+                <input id="f-zone-target" type="text" class="ed-input" placeholder="e.g. 4 or SAVE20" />
+              </label>
+              <label class="ed-field ed-col-2">
+                <span>Popup body text or HTML (for Popup actions)</span>
+                <textarea id="f-zone-body" rows="3" class="ed-input ed-mono" placeholder="Product details or HTML snippet..."></textarea>
+              </label>
+            </div>
           </div>
 
           <!-- Type-specific: Custom HTML Block -->

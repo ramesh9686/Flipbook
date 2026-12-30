@@ -20,6 +20,7 @@ OverlayType = Literal[
     "audio",
     "link-card",
     "hotspot",
+    "hotspot-zone",
     "slideshow",
     "html",
     "animation",
@@ -34,6 +35,7 @@ VALID_OVERLAY_TYPES = frozenset(
         "audio",
         "link-card",
         "hotspot",
+        "hotspot-zone",
         "slideshow",
         "html",
         "animation",
@@ -85,12 +87,12 @@ def validate_overlay_src(book_dir: Path, src: str, overlay_type: str = "") -> tu
     if lower.startswith(("javascript:", "data:", "vbscript:")):
         raise ValidationError(f"Disallowed URI scheme in overlay --src '{src}'.")
 
-    # Inline sentinel sources for self-contained html / animation / slideshow blocks
-    if overlay_type in {"html", "animation", "slideshow"} and lower.startswith("inline:"):
+    # Inline sentinel sources for self-contained html / animation / slideshow / hotspot-zone blocks
+    if overlay_type in {"html", "animation", "slideshow", "hotspot-zone"} and lower.startswith("inline:"):
         return cleaned, True
 
-    # Allow safe external HTTPS/HTTP/mailto/tel URLs for media, links, hotspot, animation & slideshow
-    if overlay_type in {"video", "link-card", "hotspot", "animation", "slideshow"} and lower.startswith(
+    # Allow safe external HTTPS/HTTP/mailto/tel URLs for media, links, hotspot, zone, animation & slideshow
+    if overlay_type in {"video", "link-card", "hotspot", "hotspot-zone", "animation", "slideshow"} and lower.startswith(
         ("http://", "https://", "mailto:", "tel:")
     ):
         return cleaned, True

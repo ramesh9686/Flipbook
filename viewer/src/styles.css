@@ -2800,7 +2800,125 @@ body.is-reading-aloud .book-shell {
   .lo-anim-float-card,
   .lo-anim-shimmer-banner::after,
   .lo-anim-cta,
-  .lo-anim-kb-img {
+  .lo-anim-kb-img,
+  .lo-zone-fx-border-pulse,
+  .lo-zone-fx-shimmer::after {
     animation: none !important;
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Invisible Clickable Zones over Printed PDF Artwork (`hotspot-zone`)        */
+/* -------------------------------------------------------------------------- */
+.lo-zone {
+  --zone-accent: #3b82f6;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+  text-decoration: none;
+  transition: box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+.lo-zone:focus-visible {
+  outline: 2px solid var(--zone-accent);
+  outline-offset: 2px;
+}
+
+.lo-zone-fx-none { background: transparent; }
+.lo-zone-fx-glow:hover {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--zone-accent) 85%, transparent),
+              0 0 20px 2px color-mix(in srgb, var(--zone-accent) 45%, transparent);
+}
+.lo-zone-fx-tint:hover {
+  background: color-mix(in srgb, var(--zone-accent) 18%, transparent);
+}
+.lo-zone-fx-border-pulse {
+  border: 2px solid color-mix(in srgb, var(--zone-accent) 65%, transparent);
+  animation: loZonePulse 2.2s ease-in-out infinite;
+}
+@keyframes loZonePulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--zone-accent) 50%, transparent); }
+  50% { box-shadow: 0 0 0 8px transparent; }
+}
+.lo-zone-fx-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.36) 50%, transparent 75%);
+  transform: translateX(-120%);
+  animation: loShimmer 3.6s ease-in-out infinite;
+}
+.lo-zone-toast {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 4px 9px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lo-zone-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(8, 12, 22, 0.72);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.lo-zone-modal-card {
+  width: min(560px, 100%);
+  max-height: 82vh;
+  overflow: auto;
+  border-radius: 18px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 30px 80px -18px rgba(0, 0, 0, 0.75);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lo-zone-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lo-zone-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.lo-zone-video-wrap { width: 100%; aspect-ratio: 16 / 9; }
+.lo-zone-html-wrap { width: 100%; min-height: 200px; }
+.lo-zone-info-body p { margin: 0 0 12px; font-size: 0.9rem; line-height: 1.5; color: rgba(226, 232, 240, 0.92); }
+.lo-zone-cta {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: #3b82f6;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-decoration: none;
 }

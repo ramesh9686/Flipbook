@@ -245,6 +245,12 @@ class FlipbookApp {
     this._renderCustomizeControls();
     this._syncSoundButton();
     this._bindGlobalControls();
+
+    // Invisible zone / overlay page-jump bridge
+    window.addEventListener("flipbook:goto-page", (e) => {
+      const target = Number(e.detail?.page);
+      if (Number.isFinite(target) && target >= 1) this.goToPage(target);
+    });
   }
 
   async start() {

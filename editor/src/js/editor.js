@@ -8,6 +8,7 @@
 const BOOKS_BASE_URL = "../books";
 
 const TYPE_COLORS = {
+  "hotspot-zone": "#06b6d4",
   html: "#a855f7",
   slideshow: "#8b5cf6",
   animation: "#f97316",
@@ -22,6 +23,7 @@ const TYPE_COLORS = {
 };
 
 const DEFAULT_SRC = {
+  "hotspot-zone": "https://example.com",
   html: "inline:html",
   slideshow: "inline:gallery",
   animation: "inline:animation",
@@ -66,6 +68,7 @@ const el = {
   btnNextPage: document.getElementById("btn-next-page"),
   pageSelect: document.getElementById("page-select"),
   pageTotal: document.getElementById("page-total"),
+  btnAddZone: document.getElementById("btn-add-zone"),
   btnAddHtml: document.getElementById("btn-add-html"),
   btnAddGallery: document.getElementById("btn-add-gallery"),
   btnAddAnim: document.getElementById("btn-add-anim"),
@@ -90,6 +93,13 @@ const el = {
   fY: document.getElementById("f-y"),
   fW: document.getElementById("f-w"),
   fH: document.getElementById("f-h"),
+  panelZone: document.getElementById("panel-zone"),
+  fZoneAction: document.getElementById("f-zone-action"),
+  fZoneEffect: document.getElementById("f-zone-effect"),
+  fZoneLabel: document.getElementById("f-zone-label"),
+  fZoneColor: document.getElementById("f-zone-color"),
+  fZoneTarget: document.getElementById("f-zone-target"),
+  fZoneBody: document.getElementById("f-zone-body"),
   panelHtml: document.getElementById("panel-html"),
   fHtmlCode: document.getElementById("f-html-code"),
   fHtmlBg: document.getElementById("f-html-bg"),
@@ -276,6 +286,7 @@ function renderOverlayBoxes() {
 
     const box = document.createElement("div");
     box.className = "ed-box";
+    if (ov.type === "hotspot-zone") box.classList.add("is-zone");
     if (idx === selectedIndex) box.classList.add("is-selected");
     box.style.left = `${x * 100}%`;
     box.style.top = `${y * 100}%`;
@@ -292,7 +303,13 @@ function renderOverlayBoxes() {
 
     const label = document.createElement("span");
     label.className = "ed-box-label";
-    label.textContent = ov.config?.title ? `${ov.type}: ${ov.config.title}` : ov.type;
+    if (ov.type === "hotspot-zone") {
+      const fx = ov.config?.effect || "glow";
+      const act = ov.config?.action || "url";
+      label.textContent = `invisible · ${act} (${fx})`;
+    } else {
+      label.textContent = ov.config?.title ? `${ov.type}: ${ov.config.title}` : ov.type;
+    }
     box.appendChild(label);
 
     const handle = document.createElement("div");
@@ -381,11 +398,19 @@ function renderInspectorForm() {
   const cfg = ov.config && typeof ov.config === "object" ? ov.config : {};
 
   // Show only the matching rich editor subpanel
+  el.panelZone.hidden = ov.type !== "hotspot-zone";
   el.panelHtml.hidden = ov.type !== "html";
   el.panelSlideshow.hidden = ov.type !== "slideshow";
   el.panelAnimation.hidden = ov.type !== "animation";
 
-  if (ov.type === "html") {
+  if (ov.type === "hotspot-zone") {
+    el.fZoneAction.value = cfg.action || "url";
+    el.fZoneEffect.value = cfg.effect || "glow";
+    el.fZoneLabel.value = cfg.label || cfg.title || "";
+    el.fZoneColor.value = /^#[0-9a-f]{6}$/i.test(cfg.accent || "") ? cfg.accent : "#3b82f6";
+    el.fZoneTarget.value = cfg.targetPage || cfg.copyText || "";
+    el.fZoneBody.value = cfg.html || cfg.body || "";
+  } else if (ov.type === "html") {
     el.fHtmlCode.value = cfg.html || "";
     el.fHtmlBg.value = cfg.bg || "transparent";
   } else if (ov.type === "slideshow") {
@@ -433,7 +458,14 @@ function addNewOverlay(bbox, type = "html") {
   }
   const overlays = ensureOverlaysArray();
   const cfg = { title: `New ${type}` };
-  if (type === "html") {
+  if (type === "hotspot-zone") {
+    cfg.title = "Invisible Zone";
+    cfg.label = "Click for details";
+    cfg.action = "popup-info";
+    cfg.effect = "glow";
+    cfg.accent = "#3b82f6";
+    cfg.body = "Edit this popup text or switch action to Open URL, Jump to Page, Video Popup, HTML Popup, or Copy Text.";
+  } else if (type === "html") {
     cfg.title = "Custom HTML";
     cfg.html = HTML_TEMPLATES.banner;
     cfg.bg = "transparent";
@@ -779,6 +811,7 @@ el.pageSelect.addEventListener("change", () => {
   renderAll();
 });
 
+el.btnAddZone.addEventListener("click", () => addNewOverlay([0.15, 0.3, 0.35, 0.14], "hotspot-zone"));
 el.btnAddHtml.addEventListener("click", () => addNewOverlay([0.1, 0.16, 0.8, 0.18], "html"));
 el.btnAddGallery.addEventListener("click", () => addNewOverlay([0.12, 0.25, 0.76, 0.36], "slideshow"));
 el.btnAddAnim.addEventListener("click", () => addNewOverlay([0.08, 0.08, 0.84, 0.09], "animation"));
@@ -825,6 +858,49 @@ el.fSrc.addEventListener("input", () => {
       Number(el.fW.value) || 0.1,
       Number(el.fH.value) || 0.1
     );
+    renderOverlayBoxes();
+    renderSidebarLists();
+  });
+});
+
+// Invisible Zone controls
+[el.fZoneAction, el.fZoneEffect, el.fZoneLabel, el.fZoneColor, el.fZoneTarget, el.fZoneBody].forEach((inp) => {
+  inp.addEventListener("input", () => {
+    const ov = ensureOverlaysArray()[selectedIndex];
+    if (!ov) return;
+    const action = el.fZoneAction.value;
+    const cfg = {
+      ...(ov.config || {}),
+      action,
+      effect: el.fZoneEffect.value,
+      label: el.fZoneLabel.value.trim(),
+      title: el.fZoneLabel.value.trim() || "Interactive area",
+      accent: el.fZoneColor.value,
+    };
+    const tgt = el.fZoneTarget.value.trim();
+    if (action === "goto") {
+      cfg.targetPage = Math.max(1, parseInt(tgt, 10) || 1);
+      delete cfg.copyText;
+    } else if (action === "copy") {
+      cfg.copyText = tgt;
+      delete cfg.targetPage;
+    } else {
+      delete cfg.targetPage;
+      delete cfg.copyText;
+    }
+    const bodyVal = el.fZoneBody.value;
+    if (action === "popup-html") {
+      cfg.html = bodyVal;
+      delete cfg.body;
+    } else {
+      cfg.body = bodyVal;
+      delete cfg.html;
+    }
+    ov.config = cfg;
+    if (action === "popup-info" || action === "popup-html" || action === "goto" || action === "copy") {
+      if (!ov.src) ov.src = "inline:zone";
+    }
+    el.fCfgRaw.value = JSON.stringify(ov.config, null, 2);
     renderOverlayBoxes();
     renderSidebarLists();
   });

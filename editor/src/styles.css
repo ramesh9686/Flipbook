@@ -231,6 +231,10 @@ html[data-theme="light"] .moon-icon { display: block; }
   padding: 3px;
   transition: box-shadow 120ms ease;
 }
+.ed-box.is-zone {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--box-color, #3b82f6) 8%, transparent);
+}
 .ed-box.is-selected {
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 0 0 5px var(--box-color, #3b82f6);
   z-index: 10;
