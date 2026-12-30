@@ -429,7 +429,12 @@ class FlipbookApp {
       btn.dataset.preset = preset.id;
       const swatch = document.createElement("span");
       swatch.className = "preset-swatch";
-      swatch.style.background = `radial-gradient(circle at 25% 25%, ${preset.glowA}, ${preset.bg} 75%)`;
+      if (preset.background) {
+        swatch.style.background = preset.background;
+        if (preset.backgroundSize) swatch.style.backgroundSize = "12px 12px, 12px 12px, auto";
+      } else {
+        swatch.style.background = `radial-gradient(circle at 25% 25%, ${preset.glowA}, ${preset.bg} 75%)`;
+      }
       const name = document.createElement("span");
       name.textContent = preset.label;
       btn.append(swatch, name);

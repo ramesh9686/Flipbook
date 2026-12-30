@@ -1420,6 +1420,10 @@ body.show-link-hints .pdf-link-hotspot {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
 }
 .preset-btn {
   display: flex;

@@ -111,7 +111,7 @@ npm run build
 
 - Realistic StPageFlip page turns with **Softcover / Hardcover** toggle, **Smooth / Fast / Instant** flip speed, and synthesized Web Audio flip sound (off by default on mobile)
 - Click, swipe, corner peel, optional **mouse-wheel page flip** mode, **LTR / RTL** reading direction, and **Auto / Spread / Single** layout override
-- **Customize drawer** with 6 background scene presets (*Obsidian, Warm Linen, Charcoal, Midnight, Sage, Pure Paper*), 6 accent color swatches, publication info card, and persistent `localStorage` preferences
+- **Customize drawer** with 20 background scene presets (*Obsidian, Warm Linen, Charcoal, Midnight, Sage, Pure Paper, Walnut Desk, Oak Studio, Sunset Ember, Oceanic, Aurora, Nordic Mist, Blueprint, Graph Paper, Sandstone, Lavender Fog, Carbon Mesh, Rosewood, Espresso, Solar Flare*), 6 accent color swatches, publication info card, and persistent `localStorage` preferences
 - **Bookmarks & notes** (per-book in `localStorage`) inside the tabbed **Contents | Bookmarks** drawer + ribbon toggle (`B`)
 - **All Pages Grid overview** (`G`), collapsible thumbnail strip (`T`), instant offline search with highlighted snippets (`/` or `Ctrl+K`), and **Select / Copy Page Text** modal (`S`)
 - Clickable PDF links overlay (`uri` & `goto`) with optional **Highlight clickable links** toggle, plus mixed page-size support
