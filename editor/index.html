@@ -65,7 +65,12 @@
             <button id="btn-next-page" type="button" class="ed-btn" aria-label="Next page">→</button>
           </div>
           <span class="ed-hint">Drag empty space to draw · Drag box to move · Corner handle to resize</span>
-          <button id="btn-add-quick" type="button" class="ed-btn ed-btn-accent">+ Add Box</button>
+          <div class="ed-quick-group">
+            <button id="btn-add-html" type="button" class="ed-btn ed-btn-accent" title="Add custom HTML container">+ HTML</button>
+            <button id="btn-add-gallery" type="button" class="ed-btn" title="Add image gallery slideshow">+ Gallery</button>
+            <button id="btn-add-anim" type="button" class="ed-btn" title="Add running CSS animation">+ Animation</button>
+            <button id="btn-add-video" type="button" class="ed-btn" title="Add YouTube/Vimeo/MP4 video">+ Video</button>
+          </div>
         </div>
 
         <div class="ed-stage-scroll">
@@ -105,16 +110,91 @@
             <button id="btn-delete-overlay" type="button" class="ed-btn ed-btn-danger" aria-label="Delete selected overlay">Delete</button>
           </div>
 
+          <!-- Type-specific: Custom HTML Block -->
+          <div id="panel-html" class="ed-subpanel" hidden>
+            <div class="ed-template-row">
+              <span class="ed-sub-label">Starter templates:</span>
+              <button type="button" class="ed-chip" data-tpl="pricing">Pricing</button>
+              <button type="button" class="ed-chip" data-tpl="banner">Banner</button>
+              <button type="button" class="ed-chip" data-tpl="contact">Contact</button>
+              <button type="button" class="ed-chip" data-tpl="badge">Badge</button>
+            </div>
+            <label class="ed-field">
+              <span>HTML / CSS code (scripts auto-stripped in sandbox)</span>
+              <textarea id="f-html-code" rows="6" class="ed-input ed-mono" spellcheck="false" placeholder="<div style='background:#0f172a;color:#fff;padding:14px;border-radius:10px'>Hello!</div>"></textarea>
+            </label>
+            <label class="ed-field">
+              <span>Container background</span>
+              <input id="f-html-bg" type="text" class="ed-input" placeholder="transparent or #ffffff" />
+            </label>
+          </div>
+
+          <!-- Type-specific: Image Gallery / Slideshow -->
+          <div id="panel-slideshow" class="ed-subpanel" hidden>
+            <div class="ed-template-row">
+              <label class="ed-file-btn ed-file-sm">
+                + Add Photo
+                <input id="f-gallery-upload" type="file" accept="image/*" multiple hidden />
+              </label>
+              <label class="ed-check">
+                <input id="f-gallery-autoplay" type="checkbox" /> Autoplay slides
+              </label>
+            </div>
+            <label class="ed-field">
+              <span>Images (one per line: <code>URL | optional caption</code>)</span>
+              <textarea id="f-gallery-lines" rows="4" class="ed-input ed-mono" spellcheck="false" placeholder="https://example.com/photo1.jpg | First photo&#10;media/photo2.webp | Second photo"></textarea>
+            </label>
+          </div>
+
+          <!-- Type-specific: Running Animation -->
+          <div id="panel-animation" class="ed-subpanel" hidden>
+            <div class="ed-form-grid">
+              <label class="ed-field">
+                <span>Animation preset</span>
+                <select id="f-anim-preset" class="ed-input">
+                  <option value="marquee">Scrolling Marquee</option>
+                  <option value="pulse-badge">Pulsing Badge</option>
+                  <option value="float-card">Floating Card</option>
+                  <option value="shimmer-banner">Shimmer Banner</option>
+                  <option value="bounce-cta">Bouncing CTA Button</option>
+                  <option value="ken-burns">Ken Burns Photo Zoom</option>
+                </select>
+              </label>
+              <label class="ed-field">
+                <span>Speed</span>
+                <select id="f-anim-speed" class="ed-input">
+                  <option value="slow">Slow</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="fast">Fast</option>
+                </select>
+              </label>
+              <label class="ed-field ed-col-2">
+                <span>Text / headline</span>
+                <input id="f-anim-text" type="text" class="ed-input" placeholder="Special Offer · 20% Off Today!" />
+              </label>
+              <label class="ed-field">
+                <span>Background color</span>
+                <input id="f-anim-bg" type="color" value="#0f172a" class="ed-color" />
+              </label>
+              <label class="ed-field">
+                <span>Accent / Glow</span>
+                <input id="f-anim-accent" type="color" value="#3b82f6" class="ed-color" />
+              </label>
+            </div>
+          </div>
+
           <div class="ed-form-grid">
             <label class="ed-field">
               <span>Type</span>
               <select id="f-type" class="ed-input">
-                <option value="hotspot">Hotspot Pin</option>
+                <option value="html">Custom HTML Block</option>
+                <option value="slideshow">Image Gallery (Slideshow)</option>
+                <option value="animation">Running Animation</option>
                 <option value="video">Video (YouTube/Vimeo/MP4)</option>
                 <option value="gif">Animated GIF</option>
                 <option value="audio">Audio Clip</option>
+                <option value="hotspot">Hotspot Pin</option>
                 <option value="link-card">Link Card</option>
-                <option value="slideshow">Image Slideshow</option>
                 <option value="chart">Live Chart (SVG)</option>
                 <option value="table">Live Table</option>
                 <option value="globe">Live Globe (SVG)</option>
@@ -137,6 +217,79 @@
             <label class="ed-field"><span>Y</span><input id="f-y" type="number" step="0.01" min="0" max="1" class="ed-input" /></label>
             <label class="ed-field"><span>W</span><input id="f-w" type="number" step="0.01" min="0.02" max="1" class="ed-input" /></label>
             <label class="ed-field"><span>H</span><input id="f-h" type="number" step="0.01" min="0.02" max="1" class="ed-input" /></label>
+          </div>
+
+          <!-- Type-specific: Custom HTML Block -->
+          <div id="panel-html" class="ed-subpanel" hidden>
+            <div class="ed-template-row">
+              <span class="ed-sub-label">Starter templates:</span>
+              <button type="button" class="ed-chip" data-tpl="pricing">Pricing</button>
+              <button type="button" class="ed-chip" data-tpl="banner">Banner</button>
+              <button type="button" class="ed-chip" data-tpl="contact">Contact</button>
+              <button type="button" class="ed-chip" data-tpl="badge">Badge</button>
+            </div>
+            <label class="ed-field">
+              <span>HTML / CSS code (scripts auto-stripped in sandbox)</span>
+              <textarea id="f-html-code" rows="6" class="ed-input ed-mono" spellcheck="false" placeholder="<div style='background:#0f172a;color:#fff;padding:14px;border-radius:10px'>Hello!</div>"></textarea>
+            </label>
+            <label class="ed-field">
+              <span>Container background</span>
+              <input id="f-html-bg" type="text" class="ed-input" placeholder="transparent or #ffffff" />
+            </label>
+          </div>
+
+          <!-- Type-specific: Image Gallery / Slideshow -->
+          <div id="panel-slideshow" class="ed-subpanel" hidden>
+            <div class="ed-template-row">
+              <label class="ed-file-btn ed-file-sm">
+                + Add Photo
+                <input id="f-gallery-upload" type="file" accept="image/*" multiple hidden />
+              </label>
+              <label class="ed-check">
+                <input id="f-gallery-autoplay" type="checkbox" /> Autoplay slides
+              </label>
+            </div>
+            <label class="ed-field">
+              <span>Images (one per line: <code>URL | optional caption</code>)</span>
+              <textarea id="f-gallery-lines" rows="4" class="ed-input ed-mono" spellcheck="false" placeholder="https://example.com/photo1.jpg | First photo&#10;media/photo2.webp | Second photo"></textarea>
+            </label>
+          </div>
+
+          <!-- Type-specific: Running Animation -->
+          <div id="panel-animation" class="ed-subpanel" hidden>
+            <div class="ed-form-grid">
+              <label class="ed-field">
+                <span>Animation preset</span>
+                <select id="f-anim-preset" class="ed-input">
+                  <option value="marquee">Scrolling Marquee</option>
+                  <option value="pulse-badge">Pulsing Badge</option>
+                  <option value="float-card">Floating Card</option>
+                  <option value="shimmer-banner">Shimmer Banner</option>
+                  <option value="bounce-cta">Bouncing CTA Button</option>
+                  <option value="ken-burns">Ken Burns Photo Zoom</option>
+                </select>
+              </label>
+              <label class="ed-field">
+                <span>Speed</span>
+                <select id="f-anim-speed" class="ed-input">
+                  <option value="slow">Slow</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="fast">Fast</option>
+                </select>
+              </label>
+              <label class="ed-field ed-col-2">
+                <span>Text / headline</span>
+                <input id="f-anim-text" type="text" class="ed-input" placeholder="Special Offer · 20% Off Today!" />
+              </label>
+              <label class="ed-field">
+                <span>Background color</span>
+                <input id="f-anim-bg" type="color" value="#0f172a" class="ed-color" />
+              </label>
+              <label class="ed-field">
+                <span>Accent / Glow</span>
+                <input id="f-anim-accent" type="color" value="#3b82f6" class="ed-color" />
+              </label>
+            </div>
           </div>
 
           <div class="ed-form-grid">
@@ -167,7 +320,8 @@
         <section class="ed-panel ed-export-panel">
           <h2>Export &amp; Apply</h2>
           <div class="ed-export-btns">
-            <button id="btn-download" type="button" class="ed-btn ed-btn-accent">Download manifest.json</button>
+            <button id="btn-live-preview" type="button" class="ed-btn ed-btn-accent">Live Preview in Viewer ↗</button>
+            <button id="btn-download" type="button" class="ed-btn">Download manifest.json</button>
             <button id="btn-copy-json" type="button" class="ed-btn">Copy JSON</button>
             <button id="btn-copy-cli" type="button" class="ed-btn">Copy CLI Command</button>
           </div>

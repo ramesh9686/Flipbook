@@ -2679,3 +2679,128 @@ body.is-reading-aloud .book-shell {
   white-space: nowrap;
   user-select: none;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Custom HTML & Running Animation Overlays                                   */
+/* -------------------------------------------------------------------------- */
+.lo-html-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  display: block;
+}
+
+.lo-anim-card {
+  --anim-dur: 7s;
+  --anim-bg: #0f172a;
+  --anim-fg: #ffffff;
+  --anim-accent: #3b82f6;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--anim-bg);
+  color: var(--anim-fg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-weight: 700;
+  font-size: clamp(10px, 1.35vw, 15px);
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.55);
+}
+
+.lo-marquee-track {
+  display: inline-flex;
+  white-space: nowrap;
+  will-change: transform;
+  animation: loMarquee var(--anim-dur) linear infinite;
+}
+.lo-marquee-track span { padding-right: 28px; }
+@keyframes loMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.lo-anim-pulse-badge {
+  border-radius: 9999px;
+  border: 2px solid var(--anim-accent);
+  animation: loPulseBadge 2s ease-in-out infinite;
+}
+@keyframes loPulseBadge {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--anim-accent) 65%, transparent); }
+  50% { box-shadow: 0 0 0 12px transparent; }
+}
+
+.lo-anim-float-card {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  animation: loFloat 3.6s ease-in-out infinite;
+}
+@keyframes loFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.lo-anim-shimmer-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.34) 50%, transparent 80%);
+  transform: translateX(-120%);
+  animation: loShimmer 3.2s ease-in-out infinite;
+}
+@keyframes loShimmer {
+  0% { transform: translateX(-120%); }
+  65%, 100% { transform: translateX(120%); }
+}
+
+.lo-anim-bounce-cta {
+  background: transparent;
+  box-shadow: none;
+}
+.lo-anim-cta {
+  padding: 10px 18px;
+  border-radius: 9999px;
+  background: var(--anim-accent);
+  color: var(--anim-fg);
+  text-decoration: none;
+  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.55);
+  animation: loBounce 2.1s ease-in-out infinite;
+}
+@keyframes loBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.lo-anim-kb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: loKenBurns var(--anim-dur) ease-in-out infinite alternate;
+}
+.lo-anim-kb-cap {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 6px 10px;
+  font-size: 0.78em;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+}
+@keyframes loKenBurns {
+  from { transform: scale(1) translate(0, 0); }
+  to { transform: scale(1.16) translate(-2%, -2%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lo-marquee-track,
+  .lo-anim-pulse-badge,
+  .lo-anim-float-card,
+  .lo-anim-shimmer-banner::after,
+  .lo-anim-cta,
+  .lo-anim-kb-img {
+    animation: none !important;
+  }
+}

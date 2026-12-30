@@ -163,7 +163,7 @@
               "page": { "type": "integer", "minimum": 1 },
               "type": {
                 "type": "string",
-                "enum": ["chart", "table", "globe", "video", "gif", "audio", "link-card", "hotspot", "slideshow"]
+                "enum": ["chart", "table", "globe", "video", "gif", "audio", "link-card", "hotspot", "slideshow", "html", "animation"]
               },
               "src": { "type": "string", "minLength": 1 },
               "bbox": {

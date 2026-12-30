@@ -398,6 +398,7 @@ function safeMediaSrc({ src, bookUrl, embedded }) {
   if (embedded?.overlays && typeof embedded.overlays[src] === "string") {
     return embedded.overlays[src];
   }
+  if (/^data:image\/(?:webp|png|jpeg|jpg|gif);base64,/i.test(src)) return src;
   if (/^https?:\/\//i.test(src) || /^mailto:/i.test(src) || /^tel:/i.test(src)) return src;
   return `${bookUrl.replace(/\/+$/, "")}/${src.replace(/^\/+/, "")}`;
 }
@@ -627,6 +628,112 @@ function renderSlideshow(host, { src, bookUrl, embedded, config = {} }) {
   card.append(img, caption, nav);
   host.appendChild(card);
   update();
+
+  // Optional auto-advancing gallery (paused under prefers-reduced-motion)
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (config.autoplay && images.length > 1 && !reduced) {
+    const ms = Math.max(1500, Number(config.intervalMs) || 3500);
+    const timer = window.setInterval(() => {
+      if (!card.isConnected) {
+        window.clearInterval(timer);
+        return;
+      }
+      idx = (idx + 1) % images.length;
+      update();
+    }, ms);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Custom Sandboxed HTML Block (`type: "html"`)                               */
+/* -------------------------------------------------------------------------- */
+function sanitizeHtmlSnippet(raw) {
+  return String(raw || "")
+    .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, "");
+}
+
+function renderHtmlBlock(host, { config = {} }) {
+  host.innerHTML = "";
+  const iframe = document.createElement("iframe");
+  iframe.className = "lo-html-frame";
+  // Empty sandbox blocks all scripts, forms, popups, and parent DOM/cookie access
+  iframe.setAttribute("sandbox", "");
+  iframe.setAttribute("title", config.title || "Custom HTML container");
+  iframe.setAttribute("loading", "lazy");
+
+  const bg = config.bg || "transparent";
+  const pad = config.padding || "10px";
+  const safeBody = sanitizeHtmlSnippet(config.html || "<div>Custom HTML Container</div>");
+  iframe.srcdoc =
+    `<!doctype html><html><head><meta charset="utf-8"><style>` +
+    `html,body{margin:0;padding:${pad};width:100%;height:100%;box-sizing:border-box;` +
+    `font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;background:${bg};overflow:auto;}` +
+    `img{max-width:100%;height:auto;border-radius:6px;}` +
+    `</style></head><body>${safeBody}</body></html>`;
+  host.appendChild(iframe);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Running CSS Animation Block (`type: "animation"`)                          */
+/* -------------------------------------------------------------------------- */
+function renderAnimationBlock(host, { src, bookUrl, embedded, config = {} }) {
+  host.innerHTML = "";
+  const preset = String(config.preset || "marquee").toLowerCase();
+  const speed = String(config.speed || "normal").toLowerCase();
+  const durMap = { slow: "12s", normal: "7s", fast: "3.5s" };
+  const dur = durMap[speed] || "7s";
+  const bg = config.bg || "#0f172a";
+  const fg = config.color || "#ffffff";
+  const accent = config.accent || "#3b82f6";
+  const text = config.text || config.title || "Animated Banner";
+
+  const card = document.createElement("div");
+  card.className = `lo-anim-card lo-anim-${preset}`;
+  card.style.setProperty("--anim-dur", dur);
+  card.style.setProperty("--anim-bg", bg);
+  card.style.setProperty("--anim-fg", fg);
+  card.style.setProperty("--anim-accent", accent);
+
+  if (preset === "ken-burns" && src && !src.startsWith("inline:")) {
+    const img = document.createElement("img");
+    img.className = "lo-anim-kb-img";
+    img.src = safeMediaSrc({ src, bookUrl, embedded });
+    img.alt = text;
+    card.appendChild(img);
+    if (config.text || config.title) {
+      const cap = document.createElement("span");
+      cap.className = "lo-anim-kb-cap";
+      cap.textContent = text;
+      card.appendChild(cap);
+    }
+  } else if (preset === "marquee") {
+    const track = document.createElement("div");
+    track.className = "lo-marquee-track";
+    const spanA = document.createElement("span");
+    spanA.textContent = `${text}   •   `;
+    const spanB = document.createElement("span");
+    spanB.textContent = `${text}   •   `;
+    spanB.setAttribute("aria-hidden", "true");
+    track.append(spanA, spanB);
+    card.appendChild(track);
+  } else if (preset === "bounce-cta" && src && /^https?:\/\//i.test(src)) {
+    const a = document.createElement("a");
+    a.className = "lo-anim-cta";
+    a.href = src;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = text;
+    a.addEventListener("click", (e) => e.stopPropagation());
+    card.appendChild(a);
+  } else {
+    const span = document.createElement("span");
+    span.className = "lo-anim-label";
+    span.textContent = text;
+    card.appendChild(span);
+  }
+  host.appendChild(card);
 }
 
 export async function mountPageOverlays({ pageElements, overlays, bookUrl, embedded }) {
@@ -659,6 +766,10 @@ export async function mountPageOverlays({ pageElements, overlays, bookUrl, embed
         renderHotspot(host, { src: ov.src, config: ov.config });
       } else if (ov.type === "slideshow") {
         renderSlideshow(host, { src: ov.src, bookUrl, embedded, config: ov.config });
+      } else if (ov.type === "html") {
+        renderHtmlBlock(host, { config: ov.config });
+      } else if (ov.type === "animation") {
+        renderAnimationBlock(host, { src: ov.src, bookUrl, embedded, config: ov.config });
       } else {
         const data = await fetchOverlayData({
           src: ov.src,

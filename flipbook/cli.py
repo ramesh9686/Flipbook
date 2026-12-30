@@ -300,7 +300,19 @@ def _build_parser() -> argparse.ArgumentParser:
     ov_cmd.add_argument(
         "--type",
         dest="overlay_type",
-        choices=["chart", "table", "globe", "video", "gif", "audio", "link-card", "hotspot", "slideshow"],
+        choices=[
+            "chart",
+            "table",
+            "globe",
+            "video",
+            "gif",
+            "audio",
+            "link-card",
+            "hotspot",
+            "slideshow",
+            "html",
+            "animation",
+        ],
         required=True,
         help="Overlay renderer type.",
     )

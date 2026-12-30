@@ -299,6 +299,25 @@ class FlipbookApp {
         }
         this.manifest = await res.json();
 
+        // Instant Overlay Editor draft preview (?draft=1) — overlays stored in localStorage
+        if (params.get("draft") === "1") {
+          try {
+            const rawDraft = localStorage.getItem(`flipbook-editor-draft-${this.config.slug}`);
+            if (rawDraft) {
+              const draft = JSON.parse(rawDraft);
+              if (draft && Array.isArray(draft.overlays)) {
+                this.manifest.schema_version = "1.1";
+                this.manifest.features = {
+                  ...(this.manifest.features || {}),
+                  overlays: draft.overlays,
+                };
+              }
+            }
+          } catch {
+            // Ignore malformed draft
+          }
+        }
+
         // Phase 2: AES-256 client-side password unlock (ONLY when flagged)
         if (this.manifest.features?.password_protected === true) {
           const sec = await import("./modules/security.js");

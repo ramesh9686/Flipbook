@@ -106,3 +106,48 @@ def test_publish_book_git_push_invokes_expected_commands(uniform_pdf: Path, tmp_
     assert calls[0][:3] == ["git", "add", "-f"]
     assert calls[1][:2] == ["git", "commit"]
     assert calls[2] == ["git", "push", "origin", "HEAD"]
+
+
+def test_html_and_animation_overlays_schema_and_sandbox(uniform_pdf: Path, tmp_path: Path) -> None:
+    from jsonschema import Draft202012Validator, FormatChecker
+
+    from flipbook.models import BuildConfig
+    from flipbook.overlays import add_overlay
+    from flipbook.pipeline import build_book
+
+    books_root = tmp_path / "books"
+    res = build_book(
+        BuildConfig(
+            input_path=uniform_pdf,
+            output_root=books_root,
+            slug="rich-box",
+            show_progress=False,
+        )
+    )
+    add_overlay(
+        res.output_dir,
+        page=1,
+        overlay_type="html",
+        src="inline:html",
+        bbox=[0.1, 0.1, 0.8, 0.2],
+        config={"title": "Offer", "html": "<div><b>Hi</b><script>alert(1)</script></div>"},
+    )
+    add_overlay(
+        res.output_dir,
+        page=1,
+        overlay_type="animation",
+        src="inline:animation",
+        bbox=[0.1, 0.35, 0.8, 0.1],
+        config={"preset": "marquee", "text": "Live Ticker"},
+    )
+    manifest = json.loads(res.manifest_path.read_text(encoding="utf-8"))
+    schema = json.loads((REPO_ROOT / "schemas" / "manifest.schema.json").read_text(encoding="utf-8"))
+    assert list(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(manifest)) == []
+
+    # Verify viewer renders html inside an empty sandbox attribute & supports ?draft=1
+    ov_js = (REPO_ROOT / "viewer" / "src" / "js" / "modules" / "overlays.js").read_text(encoding="utf-8")
+    assert 'setAttribute("sandbox", "")' in ov_js
+    assert "sanitizeHtmlSnippet" in ov_js
+    assert "renderAnimationBlock" in ov_js
+    app_js = (REPO_ROOT / "viewer" / "src" / "js" / "app.js").read_text(encoding="utf-8")
+    assert 'params.get("draft") === "1"' in app_js

@@ -1,33 +1,58 @@
 /**
  * Visual Drag-and-Drop Overlay Editor (`/editor/`).
- * Draws, moves, resizes normalized [x, y, w, h] overlays on any book page
- * and exports a valid `manifest.json` (schema v1.1) — zero uploads, zero CDN.
+ * Draws, moves, resizes normalized [x, y, w, h] containers on any PDF/book page
+ * with live previews for Custom HTML blocks, Image Galleries, Running Animations,
+ * Videos, Hotspots, and Live Data overlays. Zero uploads, zero external CDNs.
  */
 
 const BOOKS_BASE_URL = "../books";
 
 const TYPE_COLORS = {
-  hotspot: "#ec4899",
+  html: "#a855f7",
+  slideshow: "#8b5cf6",
+  animation: "#f97316",
   video: "#ef4444",
   gif: "#f59e0b",
   audio: "#14b8a6",
+  hotspot: "#ec4899",
   "link-card": "#10b981",
-  slideshow: "#8b5cf6",
   chart: "#3b82f6",
   table: "#06b6d4",
   globe: "#6366f1",
 };
 
 const DEFAULT_SRC = {
-  hotspot: "https://flipbook.ramesh13.online/library/",
+  html: "inline:html",
+  slideshow: "inline:gallery",
+  animation: "inline:animation",
   video: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
   gif: "media/demo-anim.gif",
   audio: "media/demo-chime.wav",
+  hotspot: "https://flipbook.ramesh13.online/library/",
   "link-card": "https://example.com",
-  slideshow: "data/slideshow.json",
   chart: "data/sales.json",
   table: "data/table.json",
   globe: "data/regions.json",
+};
+
+const HTML_TEMPLATES = {
+  pricing: `<div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:14px;border-radius:12px;text-align:center;border:1px solid #334155;">
+  <div style="font-size:11px;letter-spacing:1px;color:#38bdf8;font-weight:700;">PRO PLAN</div>
+  <div style="font-size:28px;font-weight:800;margin:4px 0;">$29<span style="font-size:13px;opacity:.7;">/mo</span></div>
+  <div style="font-size:11px;opacity:.85;">Unlimited books · Custom branding</div>
+</div>`,
+  banner: `<div style="background:#2563eb;color:#fff;padding:12px 16px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;font-weight:700;">
+  <span>✨ Limited Time Launch Offer</span>
+  <span style="background:#fff;color:#1e3a8a;padding:4px 10px;border-radius:99px;font-size:11px;">SAVE 20%</span>
+</div>`,
+  contact: `<div style="background:#f8fafc;color:#0f172a;padding:12px;border-radius:10px;border:1px solid #cbd5e1;font-size:12px;">
+  <strong style="display:block;font-size:13px;margin-bottom:4px;">Need help?</strong>
+  <div>Email: hello@example.com</div>
+  <div>Web: flipbook.ramesh13.online</div>
+</div>`,
+  badge: `<div style="display:flex;align-items:center;justify-content:center;height:100%;">
+  <span style="background:#10b981;color:#fff;padding:8px 16px;border-radius:999px;font-weight:800;font-size:13px;box-shadow:0 8px 20px rgba(16,185,129,.4);">★ NEW EDITION</span>
+</div>`,
 };
 
 const el = {
@@ -41,7 +66,10 @@ const el = {
   btnNextPage: document.getElementById("btn-next-page"),
   pageSelect: document.getElementById("page-select"),
   pageTotal: document.getElementById("page-total"),
-  btnAddQuick: document.getElementById("btn-add-quick"),
+  btnAddHtml: document.getElementById("btn-add-html"),
+  btnAddGallery: document.getElementById("btn-add-gallery"),
+  btnAddAnim: document.getElementById("btn-add-anim"),
+  btnAddVideo: document.getElementById("btn-add-video"),
   pageStage: document.getElementById("page-stage"),
   pageImage: document.getElementById("page-image"),
   pagePlaceholder: document.getElementById("page-placeholder"),
@@ -62,11 +90,25 @@ const el = {
   fY: document.getElementById("f-y"),
   fW: document.getElementById("f-w"),
   fH: document.getElementById("f-h"),
+  panelHtml: document.getElementById("panel-html"),
+  fHtmlCode: document.getElementById("f-html-code"),
+  fHtmlBg: document.getElementById("f-html-bg"),
+  panelSlideshow: document.getElementById("panel-slideshow"),
+  fGalleryUpload: document.getElementById("f-gallery-upload"),
+  fGalleryAutoplay: document.getElementById("f-gallery-autoplay"),
+  fGalleryLines: document.getElementById("f-gallery-lines"),
+  panelAnimation: document.getElementById("panel-animation"),
+  fAnimPreset: document.getElementById("f-anim-preset"),
+  fAnimSpeed: document.getElementById("f-anim-speed"),
+  fAnimText: document.getElementById("f-anim-text"),
+  fAnimBg: document.getElementById("f-anim-bg"),
+  fAnimAccent: document.getElementById("f-anim-accent"),
   fCfgTitle: document.getElementById("f-cfg-title"),
   fCfgSub: document.getElementById("f-cfg-sub"),
   fCfgCta: document.getElementById("f-cfg-cta"),
   fCfgAccent: document.getElementById("f-cfg-accent"),
   fCfgRaw: document.getElementById("f-cfg-raw"),
+  btnLivePreview: document.getElementById("btn-live-preview"),
   btnDownload: document.getElementById("btn-download"),
   btnCopyJson: document.getElementById("btn-copy-json"),
   btnCopyCli: document.getElementById("btn-copy-cli"),
@@ -75,7 +117,7 @@ const el = {
 let manifest = null;
 let currentSlug = "";
 let currentPage = 1;
-let selectedIndex = -1; // index into manifest.features.overlays
+let selectedIndex = -1;
 let localPageImageUrl = null;
 let dragState = null;
 
@@ -89,6 +131,13 @@ function clamp(v, min, max) {
 
 function round4(v) {
   return Math.round(v * 10000) / 10000;
+}
+
+function sanitizeHtml(raw) {
+  return String(raw || "")
+    .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, "");
 }
 
 function ensureOverlaysArray() {
@@ -118,6 +167,72 @@ function getPageImageSrc(slug, pageNum) {
   const digits = Number(manifest.page_file_digits) || Math.max(3, String(manifest.page_count || 1).length);
   const stem = String(pageNum).padStart(digits, "0");
   return `${BOOKS_BASE_URL}/${encodeURIComponent(slug)}/pages/${stem}.webp`;
+}
+
+function resolveMediaPreviewSrc(src) {
+  if (!src) return "";
+  if (/^data:image\/(?:webp|png|jpeg|jpg|gif);base64,/i.test(src)) return src;
+  if (/^https?:\/\//i.test(src)) return src;
+  if (!currentSlug) return src;
+  return `${BOOKS_BASE_URL}/${encodeURIComponent(currentSlug)}/${src.replace(/^\/+/, "")}`;
+}
+
+function buildBoxPreview(ov) {
+  const wrap = document.createElement("div");
+  wrap.className = "ed-box-preview";
+  const cfg = ov.config || {};
+
+  if (ov.type === "html") {
+    const iframe = document.createElement("iframe");
+    iframe.className = "ed-prev-iframe";
+    iframe.setAttribute("sandbox", "");
+    iframe.setAttribute("title", "HTML preview");
+    const bg = cfg.bg || "transparent";
+    iframe.srcdoc =
+      `<!doctype html><html><head><style>html,body{margin:0;padding:8px;box-sizing:border-box;` +
+      `font-family:system-ui,sans-serif;background:${bg};overflow:hidden;}</style></head><body>` +
+      `${sanitizeHtml(cfg.html || "<div>HTML Block</div>")}</body></html>`;
+    wrap.appendChild(iframe);
+    return wrap;
+  }
+
+  if (ov.type === "animation") {
+    const anim = document.createElement("div");
+    anim.className = "ed-prev-anim";
+    anim.style.background = cfg.bg || "#0f172a";
+    const span = document.createElement("span");
+    const preset = cfg.preset || "marquee";
+    if (preset === "marquee") span.className = "ed-prev-marquee";
+    else if (preset === "pulse-badge") span.className = "ed-prev-pulse";
+    else if (preset === "float-card" || preset === "bounce-cta") span.className = "ed-prev-float";
+    span.textContent = cfg.text || cfg.title || "Animated Banner";
+    anim.appendChild(span);
+    wrap.appendChild(anim);
+    return wrap;
+  }
+
+  if (ov.type === "slideshow") {
+    const first = Array.isArray(cfg.images) && cfg.images.length ? cfg.images[0] : null;
+    const firstSrc = typeof first === "string" ? first : first?.src;
+    if (firstSrc) {
+      const img = document.createElement("img");
+      img.className = "ed-prev-img";
+      img.src = resolveMediaPreviewSrc(firstSrc);
+      img.alt = "";
+      wrap.appendChild(img);
+      return wrap;
+    }
+  }
+
+  if (ov.type === "video") {
+    const div = document.createElement("div");
+    div.className = "ed-prev-video";
+    div.textContent = `▶ ${cfg.title || "Video"}`;
+    wrap.appendChild(div);
+    return wrap;
+  }
+
+  return null;
 }
 
 function populatePageSelect() {
@@ -172,6 +287,9 @@ function renderOverlayBoxes() {
     box.setAttribute("tabindex", "0");
     box.setAttribute("aria-label", `${ov.type} overlay on page ${ov.page}`);
 
+    const preview = buildBoxPreview(ov);
+    if (preview) box.appendChild(preview);
+
     const label = document.createElement("span");
     label.className = "ed-box-label";
     label.textContent = ov.config?.title ? `${ov.type}: ${ov.config.title}` : ov.type;
@@ -200,7 +318,7 @@ function renderSidebarLists() {
   if (!onPage.length) {
     const p = document.createElement("p");
     p.className = "ed-empty-msg";
-    p.textContent = "No overlays on this page. Drag on the canvas or click “+ Add Box”.";
+    p.textContent = "No containers on this page. Drag on the canvas or click + HTML / + Gallery / + Animation / + Video.";
     el.overlayList.appendChild(p);
   } else {
     onPage.forEach(({ ov, idx }) => {
@@ -251,16 +369,40 @@ function renderInspectorForm() {
     return;
   }
   el.formPanel.hidden = false;
-  el.fType.value = ov.type || "hotspot";
+  el.fType.value = ov.type || "html";
   el.fPage.value = String(ov.page || currentPage);
   el.fSrc.value = ov.src || "";
-  const [x, y, w, h] = ov.bbox || [0.1, 0.1, 0.25, 0.12];
+  const [x, y, w, h] = ov.bbox || [0.1, 0.1, 0.4, 0.2];
   el.fX.value = round4(x);
   el.fY.value = round4(y);
   el.fW.value = round4(w);
   el.fH.value = round4(h);
 
   const cfg = ov.config && typeof ov.config === "object" ? ov.config : {};
+
+  // Show only the matching rich editor subpanel
+  el.panelHtml.hidden = ov.type !== "html";
+  el.panelSlideshow.hidden = ov.type !== "slideshow";
+  el.panelAnimation.hidden = ov.type !== "animation";
+
+  if (ov.type === "html") {
+    el.fHtmlCode.value = cfg.html || "";
+    el.fHtmlBg.value = cfg.bg || "transparent";
+  } else if (ov.type === "slideshow") {
+    const lines = (Array.isArray(cfg.images) ? cfg.images : []).map((it) => {
+      if (typeof it === "string") return it;
+      return it.caption ? `${it.src} | ${it.caption}` : it.src;
+    });
+    el.fGalleryLines.value = lines.join("\n");
+    el.fGalleryAutoplay.checked = Boolean(cfg.autoplay);
+  } else if (ov.type === "animation") {
+    el.fAnimPreset.value = cfg.preset || "marquee";
+    el.fAnimSpeed.value = cfg.speed || "normal";
+    el.fAnimText.value = cfg.text || cfg.title || "";
+    el.fAnimBg.value = /^#[0-9a-f]{6}$/i.test(cfg.bg || "") ? cfg.bg : "#0f172a";
+    el.fAnimAccent.value = /^#[0-9a-f]{6}$/i.test(cfg.accent || "") ? cfg.accent : "#3b82f6";
+  }
+
   el.fCfgTitle.value = cfg.title || "";
   el.fCfgSub.value = cfg.subtitle || cfg.body || cfg.caption || "";
   el.fCfgCta.value = cfg.ctaLabel || "";
@@ -284,23 +426,44 @@ function normalizeBbox(x, y, w, h) {
   return [round4(nx), round4(ny), round4(nw), round4(nh)];
 }
 
-function addNewOverlay(bbox, type = "hotspot") {
+function addNewOverlay(bbox, type = "html") {
   if (!manifest) {
     setStatus("Load a book or manifest.json first.");
     return;
   }
   const overlays = ensureOverlaysArray();
+  const cfg = { title: `New ${type}` };
+  if (type === "html") {
+    cfg.title = "Custom HTML";
+    cfg.html = HTML_TEMPLATES.banner;
+    cfg.bg = "transparent";
+  } else if (type === "animation") {
+    cfg.title = "Marquee";
+    cfg.preset = "marquee";
+    cfg.speed = "normal";
+    cfg.text = "✨ Special Announcement — Live Animation";
+    cfg.bg = "#0f172a";
+    cfg.accent = "#3b82f6";
+  } else if (type === "slideshow") {
+    cfg.title = "Image Gallery";
+    cfg.autoplay = true;
+    cfg.images = [{ src: "pages/001.webp", caption: "Slide 1" }];
+  } else if (type === "video") {
+    cfg.title = "Featured Video";
+    cfg.subtitle = "Click to play";
+  }
+
   const next = {
     page: currentPage,
     type,
-    src: DEFAULT_SRC[type] || "data/item.json",
+    src: DEFAULT_SRC[type] || "inline:block",
     bbox: normalizeBbox(...bbox),
-    config: { title: `New ${type}` },
+    config: cfg,
   };
   overlays.push(next);
   selectedIndex = overlays.length - 1;
   renderAll();
-  setStatus(`Added ${type} overlay on page ${currentPage}.`);
+  setStatus(`Added ${type} container on page ${currentPage}.`);
 }
 
 function getStageNormalizedPoint(clientX, clientY) {
@@ -341,7 +504,6 @@ function handlePointerDown(e) {
     return;
   }
 
-  // Empty area → draw new overlay box
   dragState = { mode: "draw", startPt: pt, curPt: pt };
   el.pageStage.setPointerCapture(e.pointerId);
   el.drawPreview.hidden = false;
@@ -392,7 +554,7 @@ function handlePointerUp(e) {
   try {
     el.pageStage.releasePointerCapture(e.pointerId);
   } catch {
-    // Ignore if capture was already released
+    // Ignore
   }
   const st = dragState;
   dragState = null;
@@ -404,7 +566,7 @@ function handlePointerUp(e) {
     const w = Math.abs(st.curPt.x - st.startPt.x);
     const h = Math.abs(st.curPt.y - st.startPt.y);
     if (w >= 0.04 && h >= 0.03) {
-      addNewOverlay([x, y, w, h], el.fType.value || "hotspot");
+      addNewOverlay([x, y, w, h], el.fType.value || "html");
     } else {
       selectedIndex = -1;
       renderAll();
@@ -449,11 +611,8 @@ function syncFriendlyConfigIntoOverlay() {
   else delete cfg.ctaLabel;
 
   if (acc) {
-    if (["bar", "line", "donut"].includes(acc.toLowerCase())) {
-      cfg.chartType = acc.toLowerCase();
-    } else {
-      cfg.accent = acc;
-    }
+    if (["bar", "line", "donut"].includes(acc.toLowerCase())) cfg.chartType = acc.toLowerCase();
+    else cfg.accent = acc;
   } else {
     delete cfg.accent;
     delete cfg.chartType;
@@ -466,9 +625,43 @@ function syncFriendlyConfigIntoOverlay() {
   renderSidebarLists();
 }
 
+function parseGalleryLines(raw) {
+  return String(raw || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [srcPart, ...capParts] = line.split("|");
+      const src = srcPart.trim();
+      const caption = capParts.join("|").trim();
+      return caption ? { src, caption } : { src };
+    });
+}
+
+function fileToCompactWebpDataUri(file, maxW = 900, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/webp", quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`Could not load ${file.name}`));
+    };
+    img.src = url;
+  });
+}
+
 function buildCliCommand(ov) {
   const slug = currentSlug || manifest?.slug || "my-book";
-  const bbox = (ov.bbox || [0.1, 0.1, 0.25, 0.12]).join(",");
+  const bbox = (ov.bbox || [0.1, 0.1, 0.4, 0.2]).join(",");
   let cmd = `flipbook add-overlay ${slug} --page ${ov.page} --type ${ov.type} --src "${ov.src}" --bbox ${bbox}`;
   if (ov.config && Object.keys(ov.config).length) {
     cmd += ` --config '${JSON.stringify(ov.config)}'`;
@@ -492,7 +685,7 @@ async function loadBook(slug) {
     url.searchParams.set("book", slug);
     window.history.replaceState({}, "", url.toString());
     renderAll();
-    setStatus(`Loaded '${slug}'. ${ensureOverlaysArray().length} existing overlay(s).`);
+    setStatus(`Loaded '${slug}'. ${ensureOverlaysArray().length} container(s).`);
   } catch (err) {
     setStatus(`Could not load '${slug}': ${err instanceof Error ? err.message : err}`);
   }
@@ -585,9 +778,11 @@ el.pageSelect.addEventListener("change", () => {
   localPageImageUrl = null;
   renderAll();
 });
-el.btnAddQuick.addEventListener("click", () => {
-  addNewOverlay([0.12, 0.2, 0.4, 0.16], el.fType.value || "hotspot");
-});
+
+el.btnAddHtml.addEventListener("click", () => addNewOverlay([0.1, 0.16, 0.8, 0.18], "html"));
+el.btnAddGallery.addEventListener("click", () => addNewOverlay([0.12, 0.25, 0.76, 0.36], "slideshow"));
+el.btnAddAnim.addEventListener("click", () => addNewOverlay([0.08, 0.08, 0.84, 0.09], "animation"));
+el.btnAddVideo.addEventListener("click", () => addNewOverlay([0.1, 0.45, 0.8, 0.32], "video"));
 
 el.pageStage.addEventListener("pointerdown", handlePointerDown);
 el.pageStage.addEventListener("pointermove", handlePointerMove);
@@ -598,6 +793,13 @@ el.fType.addEventListener("change", () => {
   const ov = ensureOverlaysArray()[selectedIndex];
   if (!ov) return;
   ov.type = el.fType.value;
+  if (!ov.src) ov.src = DEFAULT_SRC[ov.type] || "inline:block";
+  ov.config = ov.config || {};
+  if (ov.type === "html" && !ov.config.html) ov.config.html = HTML_TEMPLATES.banner;
+  if (ov.type === "animation" && !ov.config.preset) {
+    ov.config.preset = "marquee";
+    ov.config.text = "✨ Running Animation";
+  }
   renderAll();
 });
 el.fPage.addEventListener("change", () => {
@@ -628,6 +830,87 @@ el.fSrc.addEventListener("input", () => {
   });
 });
 
+// HTML editor + starter templates
+el.fHtmlCode.addEventListener("input", () => {
+  const ov = ensureOverlaysArray()[selectedIndex];
+  if (!ov) return;
+  ov.config = { ...(ov.config || {}), html: el.fHtmlCode.value };
+  el.fCfgRaw.value = JSON.stringify(ov.config, null, 2);
+  renderOverlayBoxes();
+});
+el.fHtmlBg.addEventListener("input", () => {
+  const ov = ensureOverlaysArray()[selectedIndex];
+  if (!ov) return;
+  ov.config = { ...(ov.config || {}), bg: el.fHtmlBg.value.trim() || "transparent" };
+  el.fCfgRaw.value = JSON.stringify(ov.config, null, 2);
+  renderOverlayBoxes();
+});
+document.querySelectorAll("[data-tpl]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const ov = ensureOverlaysArray()[selectedIndex];
+    if (!ov) return;
+    const key = btn.getAttribute("data-tpl");
+    const html = HTML_TEMPLATES[key];
+    if (!html) return;
+    el.fHtmlCode.value = html;
+    ov.config = { ...(ov.config || {}), html };
+    el.fCfgRaw.value = JSON.stringify(ov.config, null, 2);
+    renderOverlayBoxes();
+    setStatus(`Applied '${key}' HTML template.`);
+  });
+});
+
+// Gallery editor
+el.fGalleryLines.addEventListener("input", () => {
+  const ov = ensureOverlaysArray()[selectedIndex];
+  if (!ov) return;
+  ov.config = { ...(ov.config || {}), images: parseGalleryLines(el.fGalleryLines.value) };
+  el.fCfgRaw.value = JSON.stringify(ov.config, null, 2);
+  renderOverlayBoxes();
+});
+el.fGalleryAutoplay.addEventListener("change", () => {
+  const ov = ensureOverlaysArray()[selectedIndex];
+  if (!ov) return;
+  ov.config = { ...(ov.config || {}), autoplay: el.fGalleryAutoplay.checked };
+  el.fCfgRaw.value = JSON.stringify(ov.config, null, 2);
+});
+el.fGalleryUpload.addEventListener("change", async () => {
+  const ov = ensureOverlaysArray()[selectedIndex];
+  const files = [...(el.fGalleryUpload.files || [])];
+  if (!ov || !files.length) return;
+  const current = Array.isArray(ov.config?.images) ? [...ov.config.images] : [];
+  for (const file of files) {
+    try {
+      const uri = await fileToCompactWebpDataUri(file);
+      current.push({ src: uri, caption: file.name.replace(/\.[^.]+$/, "") });
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : String(err));
+    }
+  }
+  ov.config = { ...(ov.config || {}), images: current };
+  el.fGalleryUpload.value = "";
+  renderAll();
+  setStatus(`Added ${files.length} photo(s) to gallery (resized WebP).`);
+});
+
+// Animation controls
+[el.fAnimPreset, el.fAnimSpeed, el.fAnimText, el.fAnimBg, el.fAnimAccent].forEach((inp) => {
+  inp.addEventListener("input", () => {
+    const ov = ensureOverlaysArray()[selectedIndex];
+    if (!ov) return;
+    ov.config = {
+      ...(ov.config || {}),
+      preset: el.fAnimPreset.value,
+      speed: el.fAnimSpeed.value,
+      text: el.fAnimText.value,
+      bg: el.fAnimBg.value,
+      accent: el.fAnimAccent.value,
+    };
+    el.fCfgRaw.value = JSON.stringify(ov.config, null, 2);
+    renderOverlayBoxes();
+  });
+});
+
 [el.fCfgTitle, el.fCfgSub, el.fCfgCta, el.fCfgAccent].forEach((input) => {
   input.addEventListener("input", syncFriendlyConfigIntoOverlay);
 });
@@ -654,14 +937,28 @@ el.btnDelete.addEventListener("click", () => {
   overlays.splice(selectedIndex, 1);
   selectedIndex = -1;
   renderAll();
-  setStatus("Deleted overlay.");
+  setStatus("Deleted container.");
+});
+
+// Live preview directly in the Flipbook Viewer without replacing files first!
+el.btnLivePreview.addEventListener("click", () => {
+  if (!manifest || !currentSlug) {
+    setStatus("Select a book first to preview.");
+    return;
+  }
+  const overlays = ensureOverlaysArray();
+  try {
+    localStorage.setItem(`flipbook-editor-draft-${currentSlug}`, JSON.stringify({ overlays }));
+    const target = `../viewer/?book=${encodeURIComponent(currentSlug)}&draft=1#page=${currentPage}`;
+    window.open(target, "_blank", "noopener");
+    setStatus(`Opened live preview of '${currentSlug}' on page ${currentPage}.`);
+  } catch (err) {
+    setStatus(`Could not save preview draft (try fewer inline photos): ${err instanceof Error ? err.message : err}`);
+  }
 });
 
 el.btnDownload.addEventListener("click", () => {
-  if (!manifest) {
-    setStatus("Nothing to download yet.");
-    return;
-  }
+  if (!manifest) return;
   const blob = new Blob([JSON.stringify(manifest, null, 2) + "\n"], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -681,7 +978,7 @@ el.btnCopyJson.addEventListener("click", async () => {
 el.btnCopyCli.addEventListener("click", async () => {
   const ov = ensureOverlaysArray()[selectedIndex];
   if (!ov) {
-    setStatus("Select an overlay box first to copy its CLI command.");
+    setStatus("Select a container first to copy its CLI command.");
     return;
   }
   await navigator.clipboard.writeText(buildCliCommand(ov));
@@ -704,7 +1001,7 @@ window.addEventListener("keydown", (e) => {
     overlays.splice(selectedIndex, 1);
     selectedIndex = -1;
     renderAll();
-    setStatus("Deleted selected overlay.");
+    setStatus("Deleted selected container.");
     return;
   }
   const step = e.shiftKey ? 0.05 : 0.01;
