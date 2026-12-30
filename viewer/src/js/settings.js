@@ -43,6 +43,7 @@ export const DEFAULT_SETTINGS = {
   useCustomBg: false,
   accent: null,
   layout: "auto",
+  tableView: "table", // "flat" | "table" (puts book resting on desk with gentle 3D tilt)
   coverDensity: "soft",
   direction: "ltr",
   flipSpeed: "smooth",
@@ -147,5 +148,6 @@ export function applyVisualSettings(settings, manifestBranding = {}) {
   root.style.setProperty("--accent-ring", `color-mix(in srgb, ${accent} 45%, transparent)`);
 
   document.body.classList.toggle("show-link-hints", Boolean(settings.showLinkHints));
+  document.body.classList.toggle("is-table-view", settings.tableView === "table");
   document.body.dataset.direction = settings.direction || "ltr";
 }

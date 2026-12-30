@@ -160,6 +160,7 @@ class FlipbookApp {
       presetGrid: document.getElementById("preset-grid"),
       btnUploadBg: document.getElementById("btn-upload-bg"),
       inputUploadBg: document.getElementById("input-upload-bg"),
+      btnReplayDrop: document.getElementById("btn-replay-drop"),
       accentRow: document.getElementById("accent-row"),
       toggleLoop: document.getElementById("toggle-loop"),
       toggleLinkHints: document.getElementById("toggle-link-hints"),
@@ -299,6 +300,7 @@ class FlipbookApp {
       this._renderBookInfo();
       this._initPageFlip(parseHashPage(this.manifest.page_count));
       this.el.loading.hidden = true;
+      this._playDropAnimation();
 
       // Optional A1 PWA module: lazy-load ONLY when explicitly enabled in manifest.features.pwa
       if (!this.embedded && this.manifest.features?.pwa === true) {
@@ -527,6 +529,11 @@ class FlipbookApp {
             showToast(value === "flip" ? "Mouse wheel now flips pages" : "Mouse wheel zooms");
             return;
           }
+          if (key === "tableView") {
+            applyVisualSettings(this.settings, this.manifest?.branding || {});
+            if (value === "table") this._playDropAnimation();
+            return;
+          }
           if (this.manifest) {
             applyVisualSettings(this.settings, this.manifest.branding || {});
             this._initPageFlip(this.currentPage);
@@ -550,6 +557,10 @@ class FlipbookApp {
         this._syncSoundButton();
       }
     });
+    this.el.btnReplayDrop?.addEventListener("click", () => {
+      this._playDropAnimation();
+    });
+
     this.el.btnResetSettings.addEventListener("click", () => {
       this.settings = resetSettings();
       applyVisualSettings(this.settings, this.manifest?.branding || {});
@@ -904,6 +915,18 @@ class FlipbookApp {
     this.zoomPan.reset();
     if (this.settings.direction === "rtl") this.pageFlip.flipNext();
     else this.pageFlip.flipPrev();
+  }
+
+  _playDropAnimation() {
+    if (this.reducedMotion || !this.el.bookShell) return;
+    this.el.bookShell.classList.remove("is-dropping");
+    // Force reflow so animation replays cleanly every time
+    void this.el.bookShell.offsetWidth;
+    this.el.bookShell.classList.add("is-dropping");
+    clearTimeout(this._dropTimer);
+    this._dropTimer = setTimeout(() => {
+      this.el.bookShell.classList.remove("is-dropping");
+    }, 1020);
   }
 
   _dismissHint() {
