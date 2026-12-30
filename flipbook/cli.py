@@ -11,6 +11,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from flipbook.backends import list_backends
 from flipbook.diff import diff_books
+from flipbook.encrypt import encrypt_book_bundle
 from flipbook.exceptions import FlipbookError
 from flipbook.export_single import export_single_file
 from flipbook.index_gen import build_books_index
@@ -330,6 +331,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Image pixel diff %% threshold to mark a page changed (default: 0.25).",
     )
 
+    # `flipbook encrypt`
+    enc_cmd = subparsers.add_parser(
+        "encrypt",
+        help="Create a password-protected AES-256-GCM flipbook copy (client-side Web Crypto).",
+    )
+    enc_cmd.add_argument("slug", type=str, help="Source book slug inside --output-root.")
+    enc_cmd.add_argument("--password", type=str, required=True, help="Unlock password (min 4 chars).")
+    enc_cmd.add_argument("--output-root", type=Path, default=Path("books"))
+    enc_cmd.add_argument("--out", type=Path, default=None, help="Output folder (default: <slug>-locked).")
+    enc_cmd.add_argument("--hint", type=str, default=None, help="Optional password hint.")
+
     # `flipbook backends`
     subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
 
@@ -544,6 +556,21 @@ def _cmd_diff(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_encrypt(args: argparse.Namespace) -> int:
+    result = encrypt_book_bundle(
+        args.output_root / args.slug,
+        password=args.password,
+        out_dir=args.out,
+        hint=args.hint,
+    )
+    size_kb = result.size_bytes / 1024
+    print(
+        f"Encrypted '{args.slug}' -> {result.output_dir} "
+        f"(encrypted.json: {size_kb:.1f} KB, AES-256-GCM)"
+    )
+    return 0
+
+
 def _cmd_backends() -> int:
     for name, licence in list_backends().items():
         print(f"{name:12s} {licence}")
@@ -629,6 +656,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_add_overlay(args)
         if args.command == "diff":
             return _cmd_diff(args)
+        if args.command == "encrypt":
+            return _cmd_encrypt(args)
         if args.command == "backends":
             return _cmd_backends()
         if args.command == "validate":

@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.1",
+  "slug": "secret-demo",
+  "title": "Modern Static Flipbooks (Protected)",
+  "page_count": 6,
+  "page_w": 893,
+  "page_h": 1263,
+  "created": "2026-12-26T07:33:34.434868Z",
+  "cover": "pages/001.webp",
+  "toc": [],
+  "links": [],
+  "branding": {
+    "logo": null,
+    "bg_color": "#0f172a",
+    "accent_color": "#3b82f6"
+  },
+  "features": {
+    "password_protected": true
+  }
+}

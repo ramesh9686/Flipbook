@@ -182,6 +182,7 @@ class FlipbookApp {
 
       modalText: document.getElementById("modal-text"),
       pageTextArea: document.getElementById("page-text-area"),
+      btnQuoteCard: document.getElementById("btn-quote-card"),
       btnCopyPageText: document.getElementById("btn-copy-page-text"),
 
       modalShortcuts: document.getElementById("modal-shortcuts"),
@@ -297,6 +298,23 @@ class FlipbookApp {
           throw new Error(`Manifest request failed (${res.status} ${res.statusText}).`);
         }
         this.manifest = await res.json();
+
+        // Phase 2: AES-256 client-side password unlock (ONLY when flagged)
+        if (this.manifest.features?.password_protected === true) {
+          const sec = await import("./modules/security.js");
+          this.el.loading.hidden = true;
+          const decrypted = await sec.showPasswordUnlockModal({
+            bookUrl: this.config.bookUrl,
+            title: this.manifest.title,
+          });
+          this.embedded = decrypted;
+          this.manifest = decrypted.manifest;
+          if (Array.isArray(decrypted.search)) {
+            this.searchIndex = new BookSearchIndex(decrypted.search);
+            this.searchLoaded = true;
+          }
+          this.el.loading.hidden = false;
+        }
       }
       this.bookmarks = new BookmarkStore(this.config.slug);
 
@@ -329,6 +347,13 @@ class FlipbookApp {
       this.el.btnDiff.hidden = this.manifest.features?.edition_diff !== true;
       this.el.btnPresenter.hidden = this.manifest.features?.presenter_mode !== true;
       this.el.btnNotes.hidden = this.manifest.features?.reader_notes !== true;
+
+      // Optional Phase 2 watermark overlay (ONLY when manifest.features.watermark is set)
+      if (this.manifest.features?.watermark) {
+        import("./modules/security.js")
+          .then((sec) => sec.applyWatermark(this.el.bookShell, this.manifest.features.watermark))
+          .catch(() => {});
+      }
 
       // Optional E1/E2 live data overlays: lazy-load ONLY when declared in manifest.features.overlays
       const overlays = this.manifest.features?.overlays;
@@ -923,6 +948,20 @@ class FlipbookApp {
     }
     if (this.presenter && !this.el.presenterBar.hidden) {
       this.presenter.syncPage(clamped);
+    }
+
+    // Optional Phase 2 lead-capture gate (ONLY when manifest.features.lead_gate is set)
+    if (this.manifest?.features?.lead_gate && clamped > Number(this.manifest.features.lead_gate.after_page || 9999)) {
+      import("./modules/security.js")
+        .then((sec) =>
+          sec.checkLeadGate({
+            slug: this.config.slug,
+            gateConfig: this.manifest.features.lead_gate,
+            currentPage: clamped,
+            onToast: (msg) => showToast(msg),
+          })
+        )
+        .catch(() => {});
     }
 
     if (updateHash) {
@@ -1549,6 +1588,23 @@ class FlipbookApp {
     this.el.btnCopyText.addEventListener("click", () => this.openOverlay("modal-text"));
     this.el.btnCopyPageText.addEventListener("click", async () => {
       if (await copyToClipboard(this.el.pageTextArea.value)) showToast("Page text copied!");
+    });
+    this.el.btnQuoteCard?.addEventListener("click", async () => {
+      const sel = window.getSelection()?.toString().trim();
+      const quote = sel || this.el.pageTextArea.value.replace(/^— Page \d+ —\s*/gm, "").trim();
+      if (!quote) {
+        showToast("No text available for quote card.");
+        return;
+      }
+      const mod = await import("./modules/quote-card.js");
+      mod.downloadQuoteCardPng({
+        quote,
+        title: this.manifest?.title || "Flipbook",
+        pageNum: this.currentPage,
+        accent: this.settings.accent || this.manifest?.branding?.accent_color || "#3b82f6",
+        slug: this.config?.slug || "book",
+      });
+      showToast("Quote Card PNG downloaded!");
     });
     this.el.btnShare.addEventListener("click", () => this.openOverlay("modal-share"));
     this.el.btnPrint.addEventListener("click", () => this._prepareAndPrint());

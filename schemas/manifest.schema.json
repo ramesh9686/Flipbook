@@ -178,7 +178,27 @@
         },
         "edition_diff": { "type": "boolean" },
         "presenter_mode": { "type": "boolean" },
-        "reader_notes": { "type": "boolean" }
+        "reader_notes": { "type": "boolean" },
+        "password_protected": { "type": "boolean" },
+        "watermark": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "text": { "type": "string", "minLength": 1 },
+            "opacity": { "type": "number", "minimum": 0.02, "maximum": 0.6 },
+            "angle": { "type": "number", "minimum": -90, "maximum": 90 }
+          }
+        },
+        "lead_gate": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "after_page": { "type": "integer", "minimum": 1 },
+            "title": { "type": "string" },
+            "subtitle": { "type": "string" },
+            "endpoint": { "type": ["string", "null"] }
+          }
+        }
       }
     }
   }

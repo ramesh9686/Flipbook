@@ -14,6 +14,7 @@ const el = {
   grid2d: document.getElementById("grid-2d"),
   count: document.getElementById("lib-count"),
   search: document.getElementById("lib-search"),
+  btnDeepSearch: document.getElementById("btn-deep-search"),
   tagBar: document.getElementById("tag-bar"),
   btnSim1000: document.getElementById("btn-sim-1000"),
   btnMode3d: document.getElementById("btn-mode-3d"),
@@ -35,6 +36,8 @@ const el = {
 
 let realBooks = [];
 let simMode = false;
+let deepSearch = false;
+const searchCache = new Map();
 let activeCategory = "all";
 let currentWing = 0;
 let mode = "3d";
@@ -80,8 +83,29 @@ function getAllBooks() {
   return simMode ? generateSyntheticBooks(realBooks, 1000) : realBooks;
 }
 
-function applyFilters() {
+async function ensureSearchCache() {
+  for (const book of realBooks) {
+    if (book.isSynthetic || book.isLocal || searchCache.has(book.slug)) continue;
+    try {
+      const res = await fetch(`${BOOKS_BASE_URL}/${book.slug}/search.json`);
+      if (!res.ok) continue;
+      const entries = await res.json();
+      const joined = entries
+        .map((e) => `p${e.page}: ${String(e.text || "")}`)
+        .join(" ")
+        .toLowerCase();
+      searchCache.set(book.slug, joined);
+    } catch {
+      searchCache.set(book.slug, "");
+    }
+  }
+}
+
+async function applyFilters() {
   const query = el.search.value.trim().toLowerCase();
+  if (deepSearch && query.length >= 2) {
+    await ensureSearchCache();
+  }
   const source = getAllBooks();
   filteredBooks = source.filter((book) => {
     const cat = book.category || "General";
@@ -89,7 +113,11 @@ function applyFilters() {
     if (!catMatch) return false;
     if (!query) return true;
     const hay = `${book.title} ${cat} ${book.slug} ${(book.tags || []).join(" ")}`.toLowerCase();
-    return hay.includes(query);
+    if (hay.includes(query)) return true;
+    if (deepSearch && searchCache.has(book.slug)) {
+      return searchCache.get(book.slug).includes(query);
+    }
+    return false;
   });
   currentWing = 0;
   renderCurrentView();
@@ -267,6 +295,11 @@ async function init() {
 
 // Events
 el.search.addEventListener("input", () => applyFilters());
+el.btnDeepSearch?.addEventListener("click", () => {
+  deepSearch = !deepSearch;
+  el.btnDeepSearch.setAttribute("aria-pressed", String(deepSearch));
+  applyFilters();
+});
 el.btnPrevWing.addEventListener("click", () => {
   if (currentWing > 0) {
     currentWing--;

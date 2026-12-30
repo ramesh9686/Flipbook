@@ -40,13 +40,16 @@ export function renderGrid2D(container, books, { booksBaseUrl, onSelect }) {
       const coverWrap = document.createElement("div");
       coverWrap.className = "book-cover-2d";
 
-      if (book.isSynthetic) {
+      if (book.isSynthetic || (book.features || []).includes("password_protected")) {
         const fake = document.createElement("div");
         fake.className = "book-cover-fallback";
-        fake.style.background = `linear-gradient(145deg, ${book.accent_color || "#3b82f6"}, ${book.bg_color || "#0f172a"})`;
+        const isLocked = (book.features || []).includes("password_protected");
+        fake.style.background = isLocked
+          ? "linear-gradient(145deg, #334155, #0f172a)"
+          : `linear-gradient(145deg, ${book.accent_color || "#3b82f6"}, ${book.bg_color || "#0f172a"})`;
         const catChip = document.createElement("span");
         catChip.className = "cover-cat-chip";
-        catChip.textContent = category;
+        catChip.textContent = isLocked ? "🔒 Protected" : category;
         const top = document.createElement("span");
         top.textContent = book.title;
         const bot = document.createElement("span");

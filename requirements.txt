@@ -12,6 +12,9 @@ qrcode==8.3.1
 # Optional Phase B (OCR wrapper — Apache-2.0; requires Tesseract binary on PATH)
 pytesseract==0.3.13
 
+# Optional Phase 2 (Client-side AES-256-GCM book encryption — Apache-2.0 / BSD-3-Clause)
+cryptography==51.0.1
+
 # Optional permissive PDF backend
 pypdfium2==5.16.0
 

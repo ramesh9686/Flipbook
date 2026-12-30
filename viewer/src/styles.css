@@ -2607,3 +2607,75 @@ body.is-reading-aloud .book-shell {
   line-height: 1;
 }
 .lo-slide-dots { font-size: 8px; text-shadow: 0 1px 4px #000; }
+
+/* -------------------------------------------------------------------------- */
+/* Phase 2: Password Unlock, Lead Capture Gate & Diagonal Watermark           */
+/* -------------------------------------------------------------------------- */
+.gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 12, 22, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.gate-card {
+  width: min(400px, 100%);
+  padding: 26px 24px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 32px 90px -20px rgba(0, 0, 0, 0.78);
+}
+.gate-icon {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.gate-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.gate-sub {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+.gate-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--accent);
+}
+.gate-error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #f87171;
+}
+
+.wm-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  pointer-events: none;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  place-items: center;
+}
+.wm-overlay span {
+  font-size: clamp(14px, 2.4vw, 28px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: currentColor;
+  white-space: nowrap;
+  user-select: none;
+}

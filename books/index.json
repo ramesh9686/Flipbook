@@ -1,10 +1,11 @@
 {
   "schema_version": "1.1",
-  "generated": "2026-12-28T07:31:10.534440Z",
-  "book_count": 2,
+  "generated": "2026-12-30T06:36:39.429669Z",
+  "book_count": 3,
   "categories": [
     "Guides",
-    "Interactive Demos"
+    "Interactive Demos",
+    "Protected"
   ],
   "books": [
     {
@@ -44,7 +45,28 @@
         "pwa",
         "single_file",
         "read_aloud",
-        "text_view"
+        "text_view",
+        "presenter_mode",
+        "reader_notes",
+        "edition_diff"
+      ]
+    },
+    {
+      "slug": "secret-demo",
+      "title": "Modern Static Flipbooks (Protected)",
+      "category": "Protected",
+      "page_count": 6,
+      "page_w": 893,
+      "page_h": 1263,
+      "created": "2026-12-26T07:33:34.434868Z",
+      "cover_thumb": "secret-demo/pages/001.webp",
+      "accent_color": "#3b82f6",
+      "bg_color": "#0f172a",
+      "tags": [
+        "publication"
+      ],
+      "features": [
+        "password_protected"
       ]
     }
   ]
