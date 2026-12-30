@@ -35,3 +35,5 @@ viewer/node_modules/
 !make/dist/styles.css
 !library/dist/
 !library/dist/styles.css
+!editor/dist/
+!editor/dist/styles.css

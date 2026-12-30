@@ -18,6 +18,7 @@ from flipbook.index_gen import build_books_index
 from flipbook.models import Branding, BuildConfig
 from flipbook.overlays import add_overlay, parse_bbox
 from flipbook.pipeline import build_book
+from flipbook.publish import DEFAULT_BASE_URL, publish_book
 from flipbook.pwa import generate_pwa_assets
 from flipbook.qr import export_page_qrs
 
@@ -342,6 +343,40 @@ def _build_parser() -> argparse.ArgumentParser:
     enc_cmd.add_argument("--out", type=Path, default=None, help="Output folder (default: <slug>-locked).")
     enc_cmd.add_argument("--hint", type=str, default=None, help="Optional password hint.")
 
+    # `flipbook publish`
+    pub_cmd = subparsers.add_parser(
+        "publish",
+        help="One-click pipeline: build -> optional QR/single-file/encrypt -> index -> optional git push.",
+    )
+    pub_cmd.add_argument("input", type=Path, help="Path to the input PDF file.")
+    pub_cmd.add_argument("--slug", type=str, default=None, help="Output folder slug.")
+    pub_cmd.add_argument("--title", type=str, default=None, help="Display title for the book.")
+    pub_cmd.add_argument("--category", type=str, default=None, help="Shelf category name.")
+    pub_cmd.add_argument("--output", type=Path, default=Path("books"), help="Books root (default: books).")
+    pub_cmd.add_argument(
+        "--backend",
+        type=str,
+        default="pymupdf",
+        choices=sorted(list_backends()),
+        help="PDF rendering backend (default: pymupdf).",
+    )
+    pub_cmd.add_argument("--scale", type=float, default=1.5, help="Render scale (default: 1.5).")
+    pub_cmd.add_argument("--quality", type=int, default=80, help="WebP quality 1-100 (default: 80).")
+    pub_cmd.add_argument("--base-url", type=str, default=DEFAULT_BASE_URL, help="Hosted viewer base URL.")
+    pub_cmd.add_argument("--enable-all", action="store_true", help="Enable all viewer feature modules.")
+    pub_cmd.add_argument("--qr", action="store_true", help="Export printable per-page QR codes.")
+    pub_cmd.add_argument("--qr-pages", type=str, default="all", help="Pages for QR export (default: all).")
+    pub_cmd.add_argument("--single-file", action="store_true", help="Export offline single-file HTML.")
+    pub_cmd.add_argument("--low-res", action="store_true", help="Use compact images for single-file export.")
+    pub_cmd.add_argument("--encrypt-password", type=str, default=None, help="Protect with AES-256 password.")
+    pub_cmd.add_argument("--encrypt-hint", type=str, default=None, help="Optional password hint.")
+    pub_cmd.add_argument("--unlisted", action="store_true", help="Skip updating books/index.json.")
+    pub_cmd.add_argument("--git-push", action="store_true", help="Stage, commit & push to origin for auto-deploy.")
+    pub_cmd.add_argument("--logo", type=str, default=None, help="Optional branding logo path/URL.")
+    pub_cmd.add_argument("--bg-color", type=str, default=None, help="Optional branding background hex.")
+    pub_cmd.add_argument("--accent-color", type=str, default=None, help="Optional branding accent hex.")
+    pub_cmd.add_argument("--quiet", action="store_true", help="Disable progress bar output.")
+
     # `flipbook backends`
     subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
 
@@ -571,6 +606,45 @@ def _cmd_encrypt(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_publish(args: argparse.Namespace) -> int:
+    result = publish_book(
+        args.input,
+        output_root=args.output,
+        slug=args.slug,
+        title=args.title,
+        category=args.category,
+        backend=args.backend,
+        scale=args.scale,
+        quality=args.quality,
+        base_url=args.base_url,
+        enable_all=args.enable_all,
+        generate_qr=args.qr,
+        qr_pages=args.qr_pages,
+        export_single=args.single_file,
+        low_res=args.low_res,
+        encrypt_password=args.encrypt_password,
+        encrypt_hint=args.encrypt_hint,
+        unlisted=args.unlisted,
+        git_push=args.git_push,
+        branding=Branding(logo=args.logo, bg_color=args.bg_color, accent_color=args.accent_color),
+        show_progress=not args.quiet,
+    )
+    for warn in result.warnings:
+        print(f"Warning: {warn}", file=sys.stderr)
+    print(f"Published '{result.published_slug}' ({result.page_count} pages) -> {result.output_dir}")
+    if result.qr_dir:
+        print(f"  QR codes: {result.qr_dir}")
+    if result.single_file_path:
+        print(f"  Offline HTML: {result.single_file_path}")
+    if result.index_path:
+        print(f"  Catalogue: {result.index_path}")
+    print(f"  Share URL: {result.share_url}")
+    print(f"  Embed: {result.embed_html}")
+    if result.git_pushed:
+        print("  Git: committed and pushed to origin/HEAD")
+    return 0
+
+
 def _cmd_backends() -> int:
     for name, licence in list_backends().items():
         print(f"{name:12s} {licence}")
@@ -658,6 +732,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_diff(args)
         if args.command == "encrypt":
             return _cmd_encrypt(args)
+        if args.command == "publish":
+            return _cmd_publish(args)
         if args.command == "backends":
             return _cmd_backends()
         if args.command == "validate":

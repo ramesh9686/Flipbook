@@ -200,6 +200,19 @@ Drop a PDF or image set at `http://localhost:8765/make/` to convert it 100% loca
 | `pymupdf` (default) | PyMuPDF | AGPL-3.0 (commercial licence available) | Full rendering, text extraction, outline/TOC, URI & internal goto link rectangles. Great for personal use. |
 | `pypdfium2` | pypdfium2 + PDFium | Apache-2.0 / BSD-3-Clause | Permissive alternative suitable for closed-source/commercial SaaS distribution. Rendering, text extraction, and TOC supported; link-rectangle extraction is intentionally minimal in Phase 1. |
 
+## Phase 3 Expansion (Overlay Editor, One-Click Publish, Branded Mini-Shelves)
+
+- **Visual Drag-and-Drop Overlay Editor (`/editor/`)**: open `https://flipbook.ramesh13.online/editor/?book=demo-book` (or local `http://localhost:8765/editor/`). Draw, drag, and resize normalized `[x, y, w, h]` overlays (`hotspot`, `video`, `gif`, `audio`, `link-card`, `slideshow`, `chart`, `table`, `globe`), tweak config fields live, and download an updated `manifest.json` (or copy the `flipbook add-overlay` CLI command). Supports loading any local `manifest.json` + page image.
+- **One-Click Publish CLI (`flipbook publish`)**:
+  ```powershell
+  flipbook publish input.pdf --slug q4-report --title "Q4 Report" --category Reports `
+    --enable-all --qr --single-file --low-res --git-push
+  ```
+  Supports `--encrypt-password`, `--encrypt-hint`, `--unlisted`, `--base-url`, and `--git-push` (stages with `git add -f`, commits, and pushes to `origin/HEAD` for Cloudflare auto-deploy). Always prints the ready-to-share URL and `<iframe>` embed snippet.
+- **Branded Mini-Shelf URLs (`/library/`)**: share curated client shelves with zero extra deploys:
+  - `?category=Guides` — pre-selects a category and updates the heading
+  - `?client=Acme&accent=%2310b981&books=demo-book,sample-book` — custom heading, accent color, filtered book list, hides local browser books and `1,000 Demo`
+
 ## Testing & Linting
 
 ```powershell

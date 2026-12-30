@@ -7,6 +7,40 @@ import { renderGrid2D } from "./grid2d.js";
 
 const BOOKS_BASE_URL = "../books";
 const WING_SIZE = 40;
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function parseShelfParams() {
+  const params = new URLSearchParams(window.location.search);
+  const client = (params.get("client") || "").trim();
+  const title = (params.get("title") || "").trim();
+  const category = (params.get("category") || "").trim();
+  const accentRaw = (params.get("accent") || "").trim();
+  const accent = HEX_COLOR_RE.test(accentRaw) ? accentRaw : "";
+  const booksRaw = (params.get("books") || "").trim();
+  const allowSlugs = booksRaw
+    ? new Set(booksRaw.split(",").map((s) => s.trim()).filter(Boolean))
+    : null;
+  return {
+    client,
+    title,
+    category,
+    accent,
+    allowSlugs,
+    isBranded: Boolean(client || title || allowSlugs),
+  };
+}
+
+function hexToRgba(hex, alpha = 0.18) {
+  let clean = hex.replace("#", "");
+  if (clean.length === 3) clean = clean.split("").map((c) => c + c).join("");
+  const num = parseInt(clean, 16);
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+const shelfParams = parseShelfParams();
 
 const el = {
   stage3d: document.getElementById("stage-3d"),
@@ -250,6 +284,27 @@ async function init() {
   document.documentElement.dataset.theme = savedTheme === "light" ? "light" : "dark";
   if (reducedMotion) mode = "2d";
 
+  // Branded Mini-Shelf URL customization (?client=, ?title=, ?category=, ?accent=, ?books=)
+  const headingEl = document.querySelector(".lib-brand h1");
+  if (shelfParams.accent) {
+    document.documentElement.style.setProperty("--accent", shelfParams.accent);
+    document.documentElement.style.setProperty("--accent-soft", hexToRgba(shelfParams.accent, 0.18));
+  }
+  if (shelfParams.title && headingEl) {
+    headingEl.textContent = shelfParams.title;
+    document.title = shelfParams.title;
+  } else if (shelfParams.client && headingEl) {
+    const label = `${shelfParams.client} Publications`;
+    headingEl.textContent = label;
+    document.title = label;
+  } else if (shelfParams.category && headingEl) {
+    headingEl.textContent = `${shelfParams.category} Shelf`;
+    document.title = `${shelfParams.category} — Flipbook Library`;
+  }
+  if (shelfParams.isBranded && el.btnSim1000) {
+    el.btnSim1000.hidden = true;
+  }
+
   try {
     const res = await fetch(`${BOOKS_BASE_URL}/index.json`, { cache: "no-cache" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -260,33 +315,47 @@ async function init() {
     el.emptyText.textContent = `Could not load books/index.json (${err instanceof Error ? err.message : err}). Run \`flipbook index\`.`;
   }
 
+  if (shelfParams.allowSlugs) {
+    realBooks = realBooks.filter((b) => shelfParams.allowSlugs.has(b.slug));
+  }
+
   // Merge zero-upload books saved in this browser via `/make/` (IndexedDB)
-  try {
-    const { listLocalBooks } = await import("../../../viewer/src/js/modules/local-preview.js");
-    const localRows = await listLocalBooks();
-    const serverSlugs = new Set(realBooks.map((b) => b.slug));
-    const localEntries = localRows
-      .filter((row) => row.manifest && !serverSlugs.has(row.slug))
-      .map((row) => {
-        const m = row.manifest;
-        const thumbBlob = row.thumbsBlobs?.["1"] || row.pagesBlobs?.["1"] || null;
-        return {
-          slug: row.slug,
-          title: m.title || row.slug,
-          category: "My Local Books",
-          page_count: m.page_count || 0,
-          page_w: m.page_w || 595,
-          page_h: m.page_h || 842,
-          cover_thumb_url: thumbBlob ? URL.createObjectURL(thumbBlob) : null,
-          accent_color: m.branding?.accent_color || "#10b981",
-          bg_color: m.branding?.bg_color || "#064e3b",
-          tags: ["local", "on-device"],
-          isLocal: true,
-        };
-      });
-    realBooks = [...localEntries, ...realBooks];
-  } catch {
-    // IndexedDB unavailable (e.g. strict private browsing); ignore gracefully
+  // Skip local device books when showing a curated/branded client shelf URL.
+  if (!shelfParams.isBranded) {
+    try {
+      const { listLocalBooks } = await import("../../../viewer/src/js/modules/local-preview.js");
+      const localRows = await listLocalBooks();
+      const serverSlugs = new Set(realBooks.map((b) => b.slug));
+      const localEntries = localRows
+        .filter((row) => row.manifest && !serverSlugs.has(row.slug))
+        .map((row) => {
+          const m = row.manifest;
+          const thumbBlob = row.thumbsBlobs?.["1"] || row.pagesBlobs?.["1"] || null;
+          return {
+            slug: row.slug,
+            title: m.title || row.slug,
+            category: "My Local Books",
+            page_count: m.page_count || 0,
+            page_w: m.page_w || 595,
+            page_h: m.page_h || 842,
+            cover_thumb_url: thumbBlob ? URL.createObjectURL(thumbBlob) : null,
+            accent_color: m.branding?.accent_color || "#10b981",
+            bg_color: m.branding?.bg_color || "#064e3b",
+            tags: ["local", "on-device"],
+            isLocal: true,
+          };
+        });
+      realBooks = [...localEntries, ...realBooks];
+    } catch {
+      // IndexedDB unavailable (e.g. strict private browsing); ignore gracefully
+    }
+  }
+
+  // Pre-select ?category= (case-insensitive match against loaded books)
+  if (shelfParams.category) {
+    const wanted = shelfParams.category.toLowerCase();
+    const match = realBooks.find((b) => String(b.category || "General").toLowerCase() === wanted);
+    activeCategory = match ? match.category : shelfParams.category;
   }
 
   renderCategories();

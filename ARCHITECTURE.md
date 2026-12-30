@@ -143,6 +143,12 @@ flipbook/
 - **F2 Presenter Mode** (`viewer/src/js/modules/presenter.js`, flag `presenter_mode: true`, key `P`): laser pointer, freehand drawing canvas, elapsed timer, and local speaker notes (PPTX note import planned with PPTX phase).
 - **F3 Reader Notes & Highlights** (`viewer/src/js/modules/reader-notes.js`, flag `reader_notes: true`, key `N`): color-tagged per-page notes stored in `localStorage` with JSON export/import.
 
+## Expansion Phase 3 Implemented
+
+- **Visual Overlay Editor (`editor/`)**: static drag-and-drop canvas editor (`editor/index.html`, `editor/src/styles.css`, `editor/src/js/editor.js`, compiled Tailwind CSS in `editor/dist/styles.css`). Zero runtime CDNs or dependencies. Outputs schema `1.1` `manifest.json` or `flipbook add-overlay` CLI commands.
+- **One-Click Publish (`flipbook/publish.py`, CLI `flipbook publish`)**: orchestrates `build_book` → optional `export_page_qrs` → optional `export_single_file` → optional `encrypt_book_bundle` → `build_books_index` (unless `--unlisted`) → optional `git add -f / commit / push` (only when `--git-push` is explicitly supplied).
+- **Branded Mini-Shelf URLs (`library/src/js/library.js`)**: supports `?client=`, `?title=`, `?category=`, `?accent=` (validated hex), and `?books=slug1,slug2` so a single `/library/` deployment serves unlimited branded client shelves.
+
 ## Future Phases (Boundaries)
 
 - **Phase 2 (`viewer/`)**: Static StPageFlip + Tailwind viewer reading `manifest.json`.
