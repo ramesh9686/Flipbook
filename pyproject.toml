@@ -33,6 +33,9 @@ line-length = 100
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["E501"]
 
+[tool.ruff.lint.per-file-ignores]
+"dashboard/*/migrations/*.py" = ["RUF012"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v"

@@ -15,6 +15,11 @@ pytesseract==0.3.13
 # Optional Phase 2 (Client-side AES-256-GCM book encryption — Apache-2.0 / BSD-3-Clause)
 cryptography==51.0.1
 
+# Optional Phase 4 (Image sets, PPTX notes/media, local Django dashboard)
+img2pdf==0.6.3          # LGPL-3.0
+python-pptx==1.0.2      # MIT
+django==6.1.4           # BSD-3-Clause
+
 # Optional permissive PDF backend
 pypdfium2==5.16.0
 

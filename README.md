@@ -178,6 +178,10 @@ flipbook qr demo-book --pages 1-6 --format both
 | `jsonschema` | `4.26.0` | MIT | Manifest schema validation |
 | `qrcode` | `8.3.1` | BSD-3-Clause | Phase A2 CLI PNG/SVG QR generation |
 | `pytesseract` | `0.3.13` | Apache-2.0 | Phase B3 opt-in OCR wrapper (requires local Tesseract binary) |
+| `cryptography` | `51.0.1` | Apache-2.0 / BSD-3-Clause | Phase 2 AES-256-GCM book encryption |
+| `img2pdf` | `0.6.3` | **LGPL-3.0** | Phase 4 lossless image-set → PDF conversion |
+| `python-pptx` | `1.0.2` | MIT | Phase 4 PPTX speaker notes & embedded GIF/media extractor |
+| `django` | `6.1.4` | BSD-3-Clause | Phase 4 local SQLite dashboard (no Redis) |
 | `page-flip` (npm) | `2.0.7` | MIT | Realistic page flip engine |
 | `tailwindcss` (npm) | `4.1.11` | MIT | Compiled static CSS |
 | `qrcode-generator` (npm) | `2.0.4` | MIT | Phase A2 lazy client-side SVG/PNG QR codes |
@@ -212,6 +216,25 @@ Drop a PDF or image set at `http://localhost:8765/make/` to convert it 100% loca
 - **Branded Mini-Shelf URLs (`/library/`)**: share curated client shelves with zero extra deploys:
   - `?category=Guides` — pre-selects a category and updates the heading
   - `?client=Acme&accent=%2310b981&books=demo-book,sample-book` — custom heading, accent color, filtered book list, hides local browser books and `1,000 Demo`
+
+## Phase 4 (Image Sets, Optional Office, PPTX Notes/Media, Django Dashboard)
+
+> Note: `ffmpeg` is intentionally omitted (large binary); embedded PPTX videos are copied as-is with a 20 MiB warning. LibreOffice (`soffice`) is optional — if absent, Office files raise a clear message pointing to PDF export.
+
+- **Image-set input (`img2pdf`)**: pass a folder of PNG/JPG/WebP images directly to `flipbook build`:
+  ```powershell
+  flipbook build path\to\images\ --slug photo-book --title "Photo Book"
+  ```
+- **PPTX notes & media extractor (`python-pptx`)**: extracts slide speaker notes into `books/<slug>/data/speaker-notes.json` (enabling Presenter Mode) and copies embedded GIF/video/audio media to `books/<slug>/media/` with normalized overlay boxes:
+  ```powershell
+  flipbook pptx-extract deck.pptx my-deck
+  ```
+- **Local Django Dashboard (`dashboard/`)** — SQLite + background threads (no Redis):
+  ```powershell
+  python dashboard\manage.py migrate
+  python dashboard\manage.py runserver
+  ```
+  Open `http://127.0.0.1:8000/` to upload PDFs/images, track `processing` / `ready` / `failed` status, copy share/`<iframe>` links, and delete books safely.
 
 ## Testing & Linting
 

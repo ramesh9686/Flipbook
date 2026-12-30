@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flipbook Dashboard (Local)</title>
+    <style>
+      :root {
+        --bg: #0b0e15;
+        --card: #121722;
+        --surface: rgba(255, 255, 255, 0.05);
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #3b82f6;
+        --ok: #10b981;
+        --warn: #f59e0b;
+        --err: #ef4444;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 60px; }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      header h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+      header p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+      .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn, a.btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 13px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+      .banner {
+        padding: 11px 14px;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        font-size: 0.84rem;
+        border: 1px solid var(--border);
+      }
+      .banner-ok { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); }
+      .banner-err { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fecaca; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 22px;
+      }
+      .card h2 { margin: 0 0 12px; font-size: 1rem; }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        align-items: end;
+      }
+      label { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+      input[type="text"], input[type="file"], select {
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.82rem;
+      }
+      input[type="file"] { padding: 6px; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+      th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+      .pill {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 9999px;
+        font-size: 0.71rem;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .pill-ready { background: rgba(16, 185, 129, 0.16); color: var(--ok); }
+      .pill-processing { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+      .pill-failed { background: rgba(239, 68, 68, 0.18); color: var(--err); }
+      .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+      .err-note { color: #fca5a5; font-size: 0.73rem; margin-top: 3px; }
+      .empty { color: var(--muted); font-size: 0.85rem; margin: 12px 0 0; }
+      .table-scroll { overflow-x: auto; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>Flipbook Local Dashboard</h1>
+          <p>SQLite-backed · Background threads (no Redis) · Share target: <code>{{ base_url }}</code></p>
+        </div>
+        <nav class="nav">
+          <a class="btn" href="{{ base_url }}/library/" target="_blank" rel="noopener">3D Library ↗</a>
+          <a class="btn" href="{{ base_url }}/editor/" target="_blank" rel="noopener">Overlay Editor ↗</a>
+          <a class="btn" href="{{ base_url }}/make/" target="_blank" rel="noopener">Browser Maker ↗</a>
+        </nav>
+      </header>
+
+      {% if error %}
+      <div class="banner banner-err" role="alert">{{ error }}</div>
+      {% endif %}
+      {% if notice %}
+      <div class="banner banner-ok" role="status">{{ notice }}</div>
+      {% endif %}
+
+      <section class="card">
+        <h2>Upload PDF or Images</h2>
+        <form action="/upload/" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="form-grid">
+            <label>
+              File(s) — PDF or PNG/JPG/WebP
+              <input type="file" name="files" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.docx,.pptx,.xlsx" multiple required />
+            </label>
+            <label>
+              Title
+              <input type="text" name="title" placeholder="Auto from filename" />
+            </label>
+            <label>
+              Slug (optional)
+              <input type="text" name="slug" placeholder="q4-report" />
+            </label>
+            <label>
+              Category
+              <input type="text" name="category" value="General" placeholder="Reports" />
+            </label>
+            <button type="submit" class="btn btn-primary">Convert to Flipbook</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Books ({{ rows|length }})</h2>
+        {% if rows %}
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Title / Slug</th>
+                <th>Category</th>
+                <th>Pages</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="books-tbody">
+              {% for row in rows %}
+              <tr data-slug="{{ row.job.slug }}">
+                <td>
+                  <strong>{{ row.job.title }}</strong><br />
+                  <small style="color: var(--muted);">{{ row.job.slug }}</small>
+                  {% if row.job.error_message %}
+                  <div class="err-note">{{ row.job.error_message }}</div>
+                  {% endif %}
+                </td>
+                <td>{{ row.job.category }}</td>
+                <td class="cell-pages">{{ row.job.page_count }}</td>
+                <td class="cell-status">
+                  <span class="pill pill-{{ row.job.status }}">{{ row.job.status }}</span>
+                </td>
+                <td>
+                  <div class="actions">
+                    <a class="btn" href="{{ row.share_url }}" target="_blank" rel="noopener">Open ↗</a>
+                    <button type="button" class="btn copy-btn" data-copy="{{ row.share_url }}">Copy Link</button>
+                    <button type="button" class="btn copy-btn" data-copy="{{ row.embed_html }}">Copy Embed</button>
+                    <form action="/delete/{{ row.job.slug }}/" method="post" onsubmit="return confirm('Delete {{ row.job.slug }} from disk and dashboard?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="empty">No books yet. Upload a PDF or image set above to get started.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <script>
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = btn.getAttribute("data-copy") || "";
+          await navigator.clipboard.writeText(text);
+          const orig = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+        });
+      });
+
+      const hasProcessing = document.querySelector(".pill-processing");
+      if (hasProcessing) {
+        const poll = async () => {
+          try {
+            const res = await fetch("/api/status/", { cache: "no-store" });
+            if (!res.ok) return;
+            const data = await res.json();
+            const stillBusy = (data.books || []).some((b) => b.status === "processing");
+            if (!stillBusy) {
+              window.location.reload();
+              return;
+            }
+          } catch {}
+          setTimeout(poll, 1800);
+        };
+        setTimeout(poll, 1800);
+      }
+    </script>
+  </body>
+</html>

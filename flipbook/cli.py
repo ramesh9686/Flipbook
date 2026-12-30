@@ -15,9 +15,16 @@ from flipbook.encrypt import encrypt_book_bundle
 from flipbook.exceptions import FlipbookError
 from flipbook.export_single import export_single_file
 from flipbook.index_gen import build_books_index
+from flipbook.inputs import (
+    OFFICE_EXTENSIONS,
+    build_from_images,
+    collect_images_from_dir,
+    convert_office_to_pdf,
+)
 from flipbook.models import Branding, BuildConfig
 from flipbook.overlays import add_overlay, parse_bbox
 from flipbook.pipeline import build_book
+from flipbook.pptx_extract import extract_pptx_assets
 from flipbook.publish import DEFAULT_BASE_URL, publish_book
 from flipbook.pwa import generate_pwa_assets
 from flipbook.qr import export_page_qrs
@@ -377,6 +384,20 @@ def _build_parser() -> argparse.ArgumentParser:
     pub_cmd.add_argument("--accent-color", type=str, default=None, help="Optional branding accent hex.")
     pub_cmd.add_argument("--quiet", action="store_true", help="Disable progress bar output.")
 
+    # `flipbook pptx-extract`
+    pptx_cmd = subparsers.add_parser(
+        "pptx-extract",
+        help="Extract PPTX speaker notes and embedded GIF/video/audio media (no ffmpeg needed).",
+    )
+    pptx_cmd.add_argument("pptx", type=Path, help="Path to the source .pptx presentation.")
+    pptx_cmd.add_argument("slug", type=str, help="Target book slug inside --output-root.")
+    pptx_cmd.add_argument("--output-root", type=Path, default=Path("books"))
+    pptx_cmd.add_argument(
+        "--no-overlays",
+        action="store_true",
+        help="Extract media files without attaching them to manifest.features.overlays.",
+    )
+
     # `flipbook backends`
     subparsers.add_parser("backends", help="List available PDF rendering backends and licences.")
 
@@ -444,7 +465,38 @@ def _cmd_build(args: argparse.Namespace) -> int:
         ocr_lang=args.ocr_lang,
     )
 
-    result = build_book(config)
+    if args.input.is_dir():
+        img_paths = collect_images_from_dir(args.input)
+        result = build_from_images(img_paths, config)
+    elif args.input.suffix.lower() in OFFICE_EXTENSIONS:
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="flipbook_office_") as tmp:
+            converted_pdf = convert_office_to_pdf(args.input, Path(tmp))
+            pdf_cfg = BuildConfig(
+                input_path=converted_pdf,
+                output_root=config.output_root,
+                slug=config.slug or args.input.stem,
+                title=config.title or args.input.stem,
+                backend=config.backend,
+                scale=config.scale,
+                quality=config.quality,
+                thumb_width=config.thumb_width,
+                target_kb=config.target_kb,
+                min_quality=config.min_quality,
+                copy_original=config.copy_original,
+                resume=False,
+                fail_on_collision=config.fail_on_collision,
+                show_progress=config.show_progress,
+                branding=config.branding,
+                features=config.features,
+                category=config.category,
+                ocr=config.ocr,
+                ocr_lang=config.ocr_lang,
+            )
+            result = build_book(pdf_cfg)
+    else:
+        result = build_book(config)
     if result.slug_collided and result.original_slug:
         print(
             f"Note: slug '{result.original_slug}' already exists; wrote to '{result.slug}'.",
@@ -645,6 +697,22 @@ def _cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_pptx_extract(args: argparse.Namespace) -> int:
+    result = extract_pptx_assets(
+        args.pptx,
+        args.output_root / args.slug,
+        attach_overlays=not args.no_overlays,
+    )
+    for warn in result.warnings:
+        print(f"Warning: {warn}", file=sys.stderr)
+    print(
+        f"Extracted PPTX '{result.pptx_path.name}' ({result.slide_count} slides): "
+        f"{result.notes_count} speaker note(s), {len(result.media_files)} media file(s), "
+        f"{result.overlays_added} overlay(s) attached."
+    )
+    return 0
+
+
 def _cmd_backends() -> int:
     for name, licence in list_backends().items():
         print(f"{name:12s} {licence}")
@@ -734,6 +802,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_encrypt(args)
         if args.command == "publish":
             return _cmd_publish(args)
+        if args.command == "pptx-extract":
+            return _cmd_pptx_extract(args)
         if args.command == "backends":
             return _cmd_backends()
         if args.command == "validate":

@@ -17,6 +17,7 @@ build/
 Thumbs.db
 .env
 *.sqlite3
+dashboard/uploads/
 
 # Generated books live in R2; keep only the sample, demo, secret-demo, and catalogue index in git
 books/*

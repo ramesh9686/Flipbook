@@ -149,6 +149,12 @@ flipbook/
 - **One-Click Publish (`flipbook/publish.py`, CLI `flipbook publish`)**: orchestrates `build_book` → optional `export_page_qrs` → optional `export_single_file` → optional `encrypt_book_bundle` → `build_books_index` (unless `--unlisted`) → optional `git add -f / commit / push` (only when `--git-push` is explicitly supplied).
 - **Branded Mini-Shelf URLs (`library/src/js/library.js`)**: supports `?client=`, `?title=`, `?category=`, `?accent=` (validated hex), and `?books=slug1,slug2` so a single `/library/` deployment serves unlimited branded client shelves.
 
+## Expansion Phase 4 Implemented
+
+- **Image & Optional Office Inputs (`flipbook/inputs.py`)**: `img2pdf` (`0.6.3`, LGPL-3.0) converts PNG/JPG/WebP/RGBA image folders into PDFs before running `build_book`. `convert_office_to_pdf()` runs headless LibreOffice (`soffice`) only when installed; otherwise raises an actionable error.
+- **PPTX Extractor (`flipbook/pptx_extract.py`, CLI `flipbook pptx-extract`)**: uses `python-pptx` (`1.0.2`, MIT) to emit `data/speaker-notes.json` (auto-enabling `presenter_mode`) and copy embedded GIF/video/audio shapes to `media/` with normalized overlay bboxes (`ffmpeg` omitted by design).
+- **Local Django Dashboard (`dashboard/`)**: Django `6.1.4` + SQLite + daemon `threading.Thread` background conversion (no Redis), single-user by default with `BookJob` ready for future auth/accounts. Safe deletions enforced via `ensure_within_directory()`.
+
 ## Future Phases (Boundaries)
 
 - **Phase 2 (`viewer/`)**: Static StPageFlip + Tailwind viewer reading `manifest.json`.
