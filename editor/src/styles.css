@@ -455,3 +455,95 @@ html[data-theme="light"] .moon-icon { display: block; }
   .ed-box { transition: none; }
   .ed-prev-marquee, .ed-prev-pulse, .ed-prev-float { animation: none; }
 }
+
+/* On-screen Next Steps Modal */
+.ed-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(6, 10, 18, 0.78);
+  backdrop-filter: blur(10px);
+}
+.ed-modal-card {
+  width: min(620px, 100%);
+  max-height: 88dvh;
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 32px 80px -20px rgba(0, 0, 0, 0.72);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ed-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ed-modal-head h2 { margin: 0 0 4px; font-size: 1rem; font-weight: 700; }
+.ed-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ed-step-item {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ed-step-head strong { font-size: 0.82rem; }
+.ed-cmd-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ed-cmd-row-col {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ed-cmd-box {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  word-break: break-all;
+}
+.ed-cmd-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.ed-chip-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.ed-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}

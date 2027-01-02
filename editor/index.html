@@ -410,7 +410,10 @@
         </section>
 
         <section class="ed-panel ed-export-panel">
-          <h2>Export &amp; Apply</h2>
+          <div class="ed-panel-head">
+            <h2>Export &amp; Apply</h2>
+            <button id="btn-show-steps" type="button" class="ed-chip" title="Show step-by-step publish checklist">Next steps?</button>
+          </div>
           <div class="ed-export-btns">
             <button id="btn-live-preview" type="button" class="ed-btn ed-btn-accent">Live Preview in Viewer ↗</button>
             <button id="btn-download" type="button" class="ed-btn">Download manifest.json</button>
@@ -418,10 +421,73 @@
             <button id="btn-copy-cli" type="button" class="ed-btn">Copy CLI Command</button>
           </div>
           <p class="ed-tip">
-            Replace <code>books/&lt;slug&gt;/manifest.json</code> with the downloaded file and refresh the viewer — no PDF rebuild needed.
+            Downloading automatically opens the exact step-by-step publish guide with ready-to-copy commands for this book.
           </p>
         </section>
       </aside>
+    </div>
+
+    <!-- On-screen Next Steps Modal (shown right after downloading manifest.json) -->
+    <div id="next-steps-modal" class="ed-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ns-title" hidden>
+      <div class="ed-modal-card">
+        <div class="ed-modal-head">
+          <div>
+            <h2 id="ns-title">manifest.json downloaded — Next Steps</h2>
+            <p class="ed-tip">Follow these 3 quick steps to publish <code id="ns-slug">my-book</code> live (no PDF rebuild needed).</p>
+          </div>
+          <button id="btn-close-steps" type="button" class="ed-icon-btn" aria-label="Close next steps">×</button>
+        </div>
+
+        <ol class="ed-steps-list">
+          <li class="ed-step-item">
+            <div class="ed-step-head">
+              <strong>1. Replace the book's manifest file</strong>
+            </div>
+            <p class="ed-tip">Move the downloaded <code>manifest.json</code> into this folder and click <strong>Replace</strong>:</p>
+            <div class="ed-cmd-row">
+              <code id="ns-path" class="ed-cmd-box">e:\Flipbook\books\my-book\manifest.json</code>
+              <button type="button" class="ed-chip ns-copy" data-copy-target="ns-path">Copy path</button>
+            </div>
+          </li>
+
+          <li class="ed-step-item">
+            <div class="ed-step-head">
+              <strong>2. Push to GitHub (auto-deploys to Cloudflare Pages)</strong>
+            </div>
+            <p class="ed-tip">Open PowerShell inside <code>e:\Flipbook</code> and paste:</p>
+            <div class="ed-cmd-row ed-cmd-row-col">
+              <pre id="ns-git-cmd" class="ed-cmd-box ed-cmd-pre"></pre>
+              <button type="button" class="ed-btn ed-btn-accent ns-copy" data-copy-target="ns-git-cmd">Copy Git commands</button>
+            </div>
+          </li>
+
+          <li class="ed-step-item">
+            <div class="ed-step-head">
+              <strong>3. Wait ~1 minute &amp; open your live link</strong>
+            </div>
+            <div class="ed-cmd-row">
+              <code id="ns-live-url" class="ed-cmd-box">https://flipbook.ramesh13.online/viewer/?book=my-book</code>
+              <button type="button" class="ed-chip ns-copy" data-copy-target="ns-live-url">Copy URL</button>
+              <a id="ns-open-link" href="#" target="_blank" rel="noopener noreferrer" class="ed-chip ed-chip-link">Open ↗</a>
+            </div>
+          </li>
+        </ol>
+
+        <details class="ed-all-details">
+          <summary>Optional: Export a single offline HTML file</summary>
+          <div class="ed-cmd-row" style="margin-top:8px;">
+            <code id="ns-offline-cmd" class="ed-cmd-box"></code>
+            <button type="button" class="ed-chip ns-copy" data-copy-target="ns-offline-cmd">Copy</button>
+          </div>
+        </details>
+
+        <div class="ed-modal-foot">
+          <label class="ed-check">
+            <input id="ns-clear-draft" type="checkbox" /> Also clear my temporary browser draft
+          </label>
+          <button id="btn-done-steps" type="button" class="ed-btn ed-btn-accent">Got it</button>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="./src/js/editor.js"></script>

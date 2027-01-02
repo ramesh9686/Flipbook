@@ -122,6 +122,17 @@ const el = {
   btnDownload: document.getElementById("btn-download"),
   btnCopyJson: document.getElementById("btn-copy-json"),
   btnCopyCli: document.getElementById("btn-copy-cli"),
+  btnShowSteps: document.getElementById("btn-show-steps"),
+  nsModal: document.getElementById("next-steps-modal"),
+  nsSlug: document.getElementById("ns-slug"),
+  nsPath: document.getElementById("ns-path"),
+  nsGitCmd: document.getElementById("ns-git-cmd"),
+  nsLiveUrl: document.getElementById("ns-live-url"),
+  nsOpenLink: document.getElementById("ns-open-link"),
+  nsOfflineCmd: document.getElementById("ns-offline-cmd"),
+  nsClearDraft: document.getElementById("ns-clear-draft"),
+  btnCloseSteps: document.getElementById("btn-close-steps"),
+  btnDoneSteps: document.getElementById("btn-done-steps"),
 };
 
 let manifest = null;
@@ -1033,8 +1044,42 @@ el.btnLivePreview.addEventListener("click", () => {
   }
 });
 
+function openNextStepsModal() {
+  const slug = currentSlug || manifest?.slug || "my-book";
+  const pathStr = `e:\\Flipbook\\books\\${slug}\\manifest.json`;
+  const gitCmd =
+    `git add -f books/${slug}/manifest.json\n` +
+    `git commit -m "chore(book): update overlays for ${slug}"\n` +
+    `git push origin main`;
+  const liveUrl = `https://flipbook.ramesh13.online/viewer/?book=${encodeURIComponent(slug)}`;
+  const offlineCmd = `e:\\Flipbook\\.venv\\Scripts\\flipbook.exe export-single ${slug}`;
+
+  el.nsSlug.textContent = slug;
+  el.nsPath.textContent = pathStr;
+  el.nsGitCmd.textContent = gitCmd;
+  el.nsLiveUrl.textContent = liveUrl;
+  el.nsOpenLink.href = liveUrl;
+  el.nsOfflineCmd.textContent = offlineCmd;
+  el.nsClearDraft.checked = false;
+  el.nsModal.hidden = false;
+}
+
+function closeNextStepsModal() {
+  if (el.nsClearDraft.checked && currentSlug) {
+    try {
+      localStorage.removeItem(`flipbook-editor-draft-${currentSlug}`);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  el.nsModal.hidden = true;
+}
+
 el.btnDownload.addEventListener("click", () => {
-  if (!manifest) return;
+  if (!manifest) {
+    setStatus("Load a book or manifest.json first.");
+    return;
+  }
   const blob = new Blob([JSON.stringify(manifest, null, 2) + "\n"], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1042,7 +1087,31 @@ el.btnDownload.addEventListener("click", () => {
   a.download = "manifest.json";
   a.click();
   URL.revokeObjectURL(url);
-  setStatus(`Downloaded manifest.json for '${currentSlug || manifest.slug}'.`);
+  setStatus(`Downloaded manifest.json for '${currentSlug || manifest.slug}'. Follow the steps on screen to publish.`);
+  openNextStepsModal();
+});
+
+el.btnShowSteps.addEventListener("click", () => openNextStepsModal());
+el.btnCloseSteps.addEventListener("click", () => closeNextStepsModal());
+el.btnDoneSteps.addEventListener("click", () => closeNextStepsModal());
+el.nsModal.addEventListener("click", (e) => {
+  if (e.target === el.nsModal) closeNextStepsModal();
+});
+document.querySelectorAll(".ns-copy").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const targetId = btn.getAttribute("data-copy-target");
+    const targetEl = targetId ? document.getElementById(targetId) : null;
+    if (!targetEl) return;
+    const text = targetEl.textContent || "";
+    try {
+      await navigator.clipboard.writeText(text);
+      const orig = btn.textContent;
+      btn.textContent = "Copied!";
+      window.setTimeout(() => { btn.textContent = orig; }, 1200);
+    } catch {
+      setStatus("Could not access clipboard — please select and copy manually.");
+    }
+  });
 });
 
 el.btnCopyJson.addEventListener("click", async () => {
@@ -1068,6 +1137,10 @@ el.btnTheme.addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && el.nsModal && !el.nsModal.hidden) {
+    closeNextStepsModal();
+    return;
+  }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
   const overlays = ensureOverlaysArray();
   const ov = overlays[selectedIndex];
