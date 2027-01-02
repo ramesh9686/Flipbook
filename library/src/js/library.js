@@ -3,6 +3,7 @@
  * supports search, 1,000-book instanced demo mode with realistic named categories,
  * automatic WebGL/reduced-motion 2D fallback, shelf-wing pagination, and reader overlay.
  */
+import { runVenomThemeTransition } from "../../../viewer/src/js/theme-transition.js";
 import { renderGrid2D } from "./grid2d.js";
 
 const BOOKS_BASE_URL = "../books";
@@ -396,9 +397,11 @@ el.btnSim1000.addEventListener("click", () => {
 });
 el.btnTheme.addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  localStorage.setItem("flipbook-theme", next);
-  room3d?.setTheme(next);
+  runVenomThemeTransition(next, el.btnTheme, (theme) => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("flipbook-theme", theme);
+    room3d?.setTheme(theme);
+  });
 });
 el.btnCloseReader.addEventListener("click", () => closeBookReader());
 

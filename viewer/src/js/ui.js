@@ -1,3 +1,5 @@
+import { runVenomThemeTransition } from "./theme-transition.js";
+
 /**
  * UI helpers: theme manager, toast notifications, TOC tree, and thumbnail strip.
  */
@@ -18,6 +20,11 @@ export function initTheme(toggleBtn) {
 
   const apply = (next) => {
     root.dataset.theme = next;
+    try {
+      localStorage.setItem("flipbook-theme", next);
+    } catch {
+      // Ignore storage errors
+    }
     if (toggleBtn) {
       toggleBtn.setAttribute(
         "aria-label",
@@ -32,12 +39,7 @@ export function initTheme(toggleBtn) {
   if (toggleBtn) {
     toggleBtn.addEventListener("click", () => {
       theme = root.dataset.theme === "dark" ? "light" : "dark";
-      try {
-        localStorage.setItem("flipbook-theme", theme);
-      } catch {
-        // Ignore storage errors
-      }
-      apply(theme);
+      runVenomThemeTransition(theme, toggleBtn, apply);
     });
   }
 }

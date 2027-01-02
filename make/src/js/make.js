@@ -2,6 +2,7 @@
  * UI controller for `/make/` zero-upload in-browser flipbook converter.
  */
 import { saveLocalPreview } from "../../../viewer/src/js/modules/local-preview.js";
+import { runVenomThemeTransition } from "../../../viewer/src/js/theme-transition.js";
 import {
   convertImagesInBrowser,
   convertPdfInBrowser,
@@ -256,8 +257,10 @@ async function runConversion() {
   document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
   el.themeBtn.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem("flipbook-theme", next);
+    runVenomThemeTransition(next, el.themeBtn, (theme) => {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem("flipbook-theme", theme);
+    });
   });
 })();
 

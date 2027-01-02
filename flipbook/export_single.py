@@ -136,6 +136,7 @@ def _bundle_viewer_js(
         "lazy-loader.js",
         "search.js",
         "settings.js",
+        "theme-transition.js",
         "ui.js",
         "zoom-pan.js",
         "app.js",

@@ -5,6 +5,8 @@
  * Videos, Hotspots, and Live Data overlays. Zero uploads, zero external CDNs.
  */
 
+import { runVenomThemeTransition } from "../../../viewer/src/js/theme-transition.js";
+
 const BOOKS_BASE_URL = "../books";
 
 const TYPE_COLORS = {
@@ -1132,8 +1134,10 @@ el.btnCopyCli.addEventListener("click", async () => {
 
 el.btnTheme.addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  localStorage.setItem("flipbook-theme", next);
+  runVenomThemeTransition(next, el.btnTheme, (theme) => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("flipbook-theme", theme);
+  });
 });
 
 window.addEventListener("keydown", (e) => {
