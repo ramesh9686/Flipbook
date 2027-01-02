@@ -2,16 +2,16 @@
 
 :root {
   color-scheme: dark;
-  --accent: #3b82f6;
-  --accent-soft: rgba(59, 130, 246, 0.16);
-  --danger: #ef4444;
-  --bg: #0c0e14;
-  --panel: rgba(15, 19, 30, 0.9);
-  --surface: rgba(255, 255, 255, 0.06);
-  --border: rgba(255, 255, 255, 0.11);
+  --accent: #22d3ee;
+  --accent-soft: rgba(34, 211, 238, 0.14);
+  --danger: #f43f5e;
+  --bg: #05070e;
+  --panel: rgba(8, 13, 26, 0.9);
+  --surface: rgba(103, 232, 249, 0.05);
+  --border: rgba(148, 163, 184, 0.16);
   --text: #f1f5f9;
   --muted: rgba(148, 163, 184, 0.88);
-  --option-bg: #111827;
+  --option-bg: #0d1424;
   --option-text: #f1f5f9;
 }
 
@@ -546,4 +546,36 @@ html[data-theme="light"] .moon-icon { display: block; }
   flex-wrap: wrap;
   padding-top: 6px;
   border-top: 1px solid var(--border);
+}
+
+/* PageFlux Futuristic Studio Polish */
+.pf-mark-img {
+  width: 34px;
+  height: 34px;
+  display: block;
+  border-radius: 10px;
+  box-shadow: 0 0 20px -4px rgba(34, 211, 238, 0.45);
+}
+.ed-mark { background: transparent !important; }
+.pf-accent-word {
+  background: linear-gradient(90deg, #22d3ee, #818cf8, #c084fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ed-header {
+  box-shadow: 0 1px 0 0 rgba(103, 232, 249, 0.16);
+}
+.ed-btn-accent {
+  background: linear-gradient(135deg, #06b6d4, #6366f1);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 22px -10px rgba(34, 211, 238, 0.65);
+}
+html[data-theme="dark"] .ed-stage-scroll {
+  background-image:
+    radial-gradient(circle at 25% 20%, rgba(34, 211, 238, 0.08), transparent 40%),
+    radial-gradient(circle at 75% 80%, rgba(168, 85, 247, 0.08), transparent 40%),
+    radial-gradient(rgba(103, 232, 249, 0.16) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
 }

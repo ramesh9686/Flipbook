@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Flipbook — 3D Library &amp; Viewer</title>
+    <title>PageFlux — Living Publications</title>
+    <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
     <meta http-equiv="refresh" content="0; url=./library/" />
     <script>
       window.location.replace("./library/");
@@ -15,15 +16,19 @@
         display: grid;
         place-items: center;
         font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-        background: #0b0f19;
+        background: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.16), transparent 42%),
+                    radial-gradient(circle at 80% 80%, rgba(168,85,247,0.16), transparent 42%),
+                    #05070e;
         color: #f4f7fb;
       }
       .card {
         text-align: center;
-        padding: 28px 32px;
-        border-radius: 16px;
-        background: rgba(15, 21, 34, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 32px 36px;
+        border-radius: 22px;
+        background: rgba(11, 16, 30, 0.8);
+        border: 1px solid rgba(103, 232, 249, 0.22);
+        box-shadow: 0 28px 80px -24px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255,255,255,0.04) inset;
+        backdrop-filter: blur(22px);
       }
       h1 { margin: 0 0 10px; font-size: 1.25rem; }
       p { margin: 0 0 16px; font-size: 0.9rem; color: #94a3b8; }
@@ -35,22 +40,24 @@
         font-size: 0.85rem;
         font-weight: 600;
         color: #fff;
-        background: #3b82f6;
+        background: linear-gradient(135deg, #06b6d4, #6366f1);
       }
       a.alt {
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(103, 232, 249, 0.08);
+        border: 1px solid rgba(103, 232, 249, 0.2);
       }
     </style>
   </head>
   <body>
     <main class="card">
-      <h1>Opening Flipbook Library…</h1>
-      <p>If you are not redirected automatically, choose a destination below.</p>
+      <img src="./brand/wordmark.svg" alt="PageFlux" height="44" style="height:44px;margin:0 auto 14px;display:block;" />
+      <h1>Opening PageFlux Library…</h1>
+      <p>Living Publications — if you are not redirected automatically, pick a workspace:</p>
       <div class="links">
         <a href="./library/">3D Library</a>
-        <a href="./make/" class="alt">Zero-Upload Maker</a>
-        <a href="./viewer/?book=demo-book" class="alt">Demo Flipbook</a>
+        <a href="./editor/" class="alt">PageFlux Studio</a>
+        <a href="./make/" class="alt">Maker</a>
+        <a href="./viewer/?book=demo-book" class="alt">Demo Viewer</a>
       </div>
     </main>
   </body>
