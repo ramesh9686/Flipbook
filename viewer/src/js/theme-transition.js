@@ -2,7 +2,7 @@
  * PageFlux "Venom Symbiote" multi-directional liquid dark <-> light transition.
  *
  * Pure Canvas 2D, zero dependencies, zero CDN calls, GPU-composited fixed overlay.
- * - Slow, viscous cinematic pacing (~1.75s) so every tendril reads clearly.
+ * - Slow, viscous cinematic pacing (~3.4s) so every tendril glides clearly.
  * - Multi-directional: spawns staggered symbiote colonies from the toggle button
  *   PLUS multiple randomized screen edges/corners that creep inward and collide
  *   with stretching liquid filaments before melting open through organic portals.
@@ -40,10 +40,6 @@ for (let s = 0; s <= PORTAL_STEPS; s++) {
 
 function rand(min, max) {
   return min + Math.random() * (max - min);
-}
-
-function easeOutQuint(x) {
-  return 1 - Math.pow(1 - x, 5);
 }
 
 function easeInOutCubic(x) {
@@ -127,19 +123,19 @@ function buildBlobPath(ox, oy, radius, time, tendrils) {
   for (let s = 0; s <= BLOB_STEPS; s++) {
     const theta = BLOB_THETAS[s];
     let r = radius;
-    r += radius * 0.13 * Math.sin(theta * 4 + time * 4.1);
-    r += radius * 0.08 * Math.cos(theta * 7 - time * 5.2);
-    r += radius * 0.045 * Math.sin(theta * 11 + time * 3.5);
+    r += radius * 0.13 * Math.sin(theta * 4 + time * 2.4);
+    r += radius * 0.08 * Math.cos(theta * 7 - time * 3.0);
+    r += radius * 0.045 * Math.sin(theta * 11 + time * 2.0);
 
     for (let j = 0; j < tendrils.length; j++) {
       const td = tendrils[j];
-      const ang = td.angle + td.curl * Math.sin(time * 2.0 + td.phase);
+      const ang = td.angle + td.curl * Math.sin(time * 1.15 + td.phase);
       // Fast branchless angle wrapping into [-PI, PI]
       let d = theta - ang;
       d -= Math.round(d * invTwoPi) * Math.PI * 2;
       if (Math.abs(d) < td.width * 2.3) {
         const gauss = Math.exp(-(d * d) / (2 * td.width * td.width));
-        const pulse = 0.74 + 0.26 * Math.sin(time * td.freq * 2.2 + td.phase);
+        const pulse = 0.74 + 0.26 * Math.sin(time * td.freq * 1.25 + td.phase);
         r += radius * td.reach * 0.52 * pulse * gauss;
       }
     }
@@ -158,8 +154,8 @@ function buildPortalPath(pt, radius, elapsedSec, idx) {
   for (let s = 0; s <= PORTAL_STEPS; s++) {
     const theta = PORTAL_THETAS[s];
     let r = radius;
-    r += r * 0.095 * Math.sin(theta * 5 - elapsedSec * 4.6 + idx);
-    r += r * 0.055 * Math.cos(theta * 9 + elapsedSec * 6.0 - idx);
+    r += r * 0.095 * Math.sin(theta * 5 - elapsedSec * 2.6 + idx);
+    r += r * 0.055 * Math.cos(theta * 9 + elapsedSec * 3.4 - idx);
     const x = pt.x + PORTAL_COS[s] * r;
     const y = pt.y + PORTAL_SIN[s] * r;
     if (s === 0) path.moveTo(x, y);
@@ -269,10 +265,10 @@ export function runVenomThemeTransition(nextTheme, originEl, applyTheme) {
   const rimColor = toDark ? "rgba(34, 211, 238, 0.85)" : "rgba(6, 182, 212, 0.72)";
   const sheenColor = toDark ? "rgba(255, 255, 255, 0.22)" : "rgba(255, 255, 255, 0.65)";
 
-  // Slow, cinematic pacing (~1.75s total)
-  const TOTAL_MS = 1750;
+  // Slow, hypnotic pacing (~3.4s total)
+  const TOTAL_MS = 3400;
   const ENGULF_END = 0.50;
-  const HOLD_END = 0.55;
+  const HOLD_END = 0.56;
   let swapped = false;
   const t0 = performance.now();
 
@@ -304,7 +300,7 @@ export function runVenomThemeTransition(nextTheme, originEl, applyTheme) {
         const norm = p / ENGULF_END;
         const radii = origins.map((o) => {
           const local = Math.max(0, Math.min(1, (norm - o.delay) / Math.max(0.25, 1 - o.delay)));
-          return easeOutQuint(local) * o.maxR;
+          return easeInOutCubic(local) * o.maxR;
         });
 
         drawFilamentBridges(ctx, origins, radii, coreColor, rimColor);
@@ -339,7 +335,7 @@ export function runVenomThemeTransition(nextTheme, originEl, applyTheme) {
               const td = o.tendrils[k];
               if (!td.hasDrop) continue;
               const dist = radii[i] * td.dropMul;
-              const ang = td.angle + td.curl * Math.sin(elapsedSec * 2.0 + td.phase);
+              const ang = td.angle + td.curl * Math.sin(elapsedSec * 1.15 + td.phase);
               const dx = o.x + Math.cos(ang) * dist;
               const dy = o.y + Math.sin(ang) * dist;
               const dr = td.dropSize * Math.max(0.35, 1 - norm * 0.5);
